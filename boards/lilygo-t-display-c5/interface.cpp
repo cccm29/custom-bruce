@@ -58,24 +58,24 @@ void _setup_gpio() {
     bruceConfigPins.uart_bus = {(gpio_num_t)12, (gpio_num_t)11}; // rx, tx
     bruceConfigPins.gps_bus = {(gpio_num_t)4, (gpio_num_t)5};    // rx, tx (shares radio pins 4/5)
     bruceConfigPins.badusb_bus = {(gpio_num_t)2, (gpio_num_t)3}; // rx, tx
-    bruceConfigPins.SDCARD_bus = {
-        (gpio_num_t)-1, (gpio_num_t)-1, (gpio_num_t)-1, (gpio_num_t)-1
+   bruceConfigPins.SDCARD_bus = {
+        (gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4
     }; // sck,miso,mosi,cs (no microSD on this board)
     // Board's default/generic SPI bus (used by drivers without their own bus, e.g. RC522-SPI)
-    bruceConfigPins.outer_bus = {(gpio_num_t)7, (gpio_num_t)6, (gpio_num_t)9, (gpio_num_t)4};
-    bruceConfigPins.PN532_bus = {(gpio_num_t)7, (gpio_num_t)6, (gpio_num_t)9, (gpio_num_t)4};
-    // CC1101/NRF24/W5500 share the radio SPI bus (sck=7, miso=6, mosi=9, cs=4, control=5)
+    bruceConfigPins.outer_bus = {(gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4};
+    bruceConfigPins.PN532_bus = {(gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4};
+    // CC1101/NRF24/W5500 share the radio SPI bus (sck=7, miso=1, mosi=9, cs=5, control=6)
     bruceConfigPins.CC1101_bus = {
-        (gpio_num_t)7, (gpio_num_t)6, (gpio_num_t)9, (gpio_num_t)4, (gpio_num_t)5, GPIO_NUM_NC
+        (gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)5, (gpio_num_t)6, GPIO_NUM_NC
     }; // sck,miso,mosi,cs,gdo0,gdo2
     bruceConfigPins.NRF24_bus = {
-        (gpio_num_t)7, (gpio_num_t)6, (gpio_num_t)9, (gpio_num_t)4, (gpio_num_t)5
+        (gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)5, (gpio_num_t)6
     }; // sck,miso,mosi,cs(ss),ce
-#if !defined(LITE_VERSION)
+    #if !defined(LITE_VERSION)
     bruceConfigPins.W5500_bus = {
-        (gpio_num_t)7, (gpio_num_t)6, (gpio_num_t)9, (gpio_num_t)4, (gpio_num_t)5, GPIO_NUM_NC
+        (gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)5, (gpio_num_t)6, GPIO_NUM_NC
     }; // sck,miso,mosi,cs,int,rst
-#endif
+    #endif
 
     pinMode(TFT_CS, OUTPUT);
     digitalWrite(TFT_CS, HIGH);
