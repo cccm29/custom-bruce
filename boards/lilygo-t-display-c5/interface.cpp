@@ -59,7 +59,7 @@ void _setup_gpio() {
     bruceConfigPins.gps_bus = {(gpio_num_t)4, (gpio_num_t)5};    // rx, tx (shares radio pins 4/5)
     bruceConfigPins.badusb_bus = {(gpio_num_t)2, (gpio_num_t)3}; // rx, tx
    bruceConfigPins.SDCARD_bus = {
-        (gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4
+        (gpio_num_t)6, (gpio_num_t)5, (gpio_num_t)4, (gpio_num_t)10
     }; // sck,miso,mosi,cs (no microSD on this board)
     // Board's default/generic SPI bus (used by drivers without their own bus, e.g. RC522-SPI)
     bruceConfigPins.outer_bus = {(gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4};
