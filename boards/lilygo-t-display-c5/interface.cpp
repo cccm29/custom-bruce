@@ -58,39 +58,122 @@ void selectMuxChannel(uint8_t channel) {
   mux_last_status = Wire.endTransmission();
   Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
 }
-static uint8_t bme_found_addr = 0;
-static uint8_t bme_chip_id = 0;
+#define BME280_ADDR 0x77
 
-static void probeBme280OnChannel2() {
-  bme_found_addr = 0;
-  bme_chip_id = 0;
+struct Bme280Calib {
+  uint16_t dig_T1;
+  int16_t  dig_T2, dig_T3;
+  uint16_t dig_P1;
+  int16_t  dig_P2, dig_P3, dig_P4, dig_P5, dig_P6, dig_P7, dig_P8, dig_P9;
+  uint8_t  dig_H1, dig_H3;
+  int16_t  dig_H2, dig_H4, dig_H5;
+  int8_t   dig_H6;
+};
+
+static Bme280Calib bme_cal;
+static bool bme_ready = false;
+static int32_t bme_t_fine = 0;
+
+static bool bmeReadBytes(uint8_t reg, uint8_t *buf, uint8_t len) {
+  Wire.beginTransmission(BME280_ADDR);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom((uint8_t)BME280_ADDR, len) != len) return false;
+  for (uint8_t i = 0; i < len; i++) buf[i] = Wire.read();
+  return true;
+}
+
+static bool bmeWriteReg(uint8_t reg, uint8_t val) {
+  Wire.beginTransmission(BME280_ADDR);
+  Wire.write(reg);
+  Wire.write(val);
+  return Wire.endTransmission() == 0;
+}
+
+static bool initBme280OnChannel2() {
+  bme_ready = false;
   selectMuxChannel(2);
-  if (mux_last_status != 0) {
-    Serial.printf("[BME280] skipped probe, mux status=%u\n", mux_last_status);
-    return;
-  }
+  if (mux_last_status != 0) return false;
 
-  const uint8_t candidates[2] = {0x76, 0x77};
-  for (uint8_t i = 0; i < 2; i++) {
-    uint8_t addr = candidates[i];
-    Wire.beginTransmission(addr);
-    uint8_t ack = Wire.endTransmission();
-    if (ack == 0) {
-      bme_found_addr = addr;
-      Wire.beginTransmission(addr);
-      Wire.write(0xD0); // BME280 chip ID register
-      if (Wire.endTransmission(false) == 0 && Wire.requestFrom(addr, (uint8_t)1) == 1) {
-        bme_chip_id = Wire.read();
-      }
-      break;
-    }
-  }
+  uint8_t id = 0;
+  if (!bmeReadBytes(0xD0, &id, 1) || id != 0x60) return false;
 
-  if (bme_found_addr != 0) {
-    Serial.printf("[BME280] found at 0x%02X, chip_id=0x%02X\n", bme_found_addr, bme_chip_id);
-  } else {
-    Serial.println("[BME280] not found on ch2 (0x76/0x77)");
-  }
+  uint8_t c1[26], c2[7];
+  if (!bmeReadBytes(0x88, c1, 26)) return false;
+  if (!bmeReadBytes(0xE1, c2, 7)) return false;
+
+  bme_cal.dig_T1 = (uint16_t)(c1[1] << 8 | c1[0]);
+  bme_cal.dig_T2 = (int16_t)(c1[3] << 8 | c1[2]);
+  bme_cal.dig_T3 = (int16_t)(c1[5] << 8 | c1[4]);
+
+  bme_cal.dig_P1 = (uint16_t)(c1[7] << 8 | c1[6]);
+  bme_cal.dig_P2 = (int16_t)(c1[9] << 8 | c1[8]);
+  bme_cal.dig_P3 = (int16_t)(c1[11] << 8 | c1[10]);
+  bme_cal.dig_P4 = (int16_t)(c1[13] << 8 | c1[12]);
+  bme_cal.dig_P5 = (int16_t)(c1[15] << 8 | c1[14]);
+  bme_cal.dig_P6 = (int16_t)(c1[17] << 8 | c1[16]);
+  bme_cal.dig_P7 = (int16_t)(c1[19] << 8 | c1[18]);
+  bme_cal.dig_P8 = (int16_t)(c1[21] << 8 | c1[20]);
+  bme_cal.dig_P9 = (int16_t)(c1[23] << 8 | c1[22]);
+
+  bme_cal.dig_H1 = c1[25];
+  bme_cal.dig_H2 = (int16_t)(c2[1] << 8 | c2[0]);
+  bme_cal.dig_H3 = c2[2];
+  bme_cal.dig_H4 = (int16_t)((c2[3] << 4) | (c2[4] & 0x0F));
+  bme_cal.dig_H5 = (int16_t)((c2[5] << 4) | (c2[4] >> 4));
+  bme_cal.dig_H6 = (int8_t)c2[6];
+
+  // High-precision normal mode: Humidity x4, Temp x4, Press x16, IIR filter x16, 250ms standby
+  if (!bmeWriteReg(0xF2, 0x03)) return false; // osrs_h = x4
+  if (!bmeWriteReg(0xF5, 0x70)) return false; // t_sb = 250ms, filter = x16
+  if (!bmeWriteReg(0xF4, 0x77)) return false; // osrs_t = x4, osrs_p = x16, mode = Normal
+
+  bme_ready = true;
+  Serial.println("[BME280] initialized at 0x77 (ch2, high-precision normal mode)");
+  return true;
+}
+
+static bool readBme280(float &tempC, float &humPct, float &pressHpa) {
+  if (!bme_ready) return false;
+  selectMuxChannel(2);
+  if (mux_last_status != 0) return false;
+
+  uint8_t raw[8];
+  if (!bmeReadBytes(0xF7, raw, 8)) return false;
+
+  int32_t adc_P = ((int32_t)raw[0] << 12) | ((int32_t)raw[1] << 4) | (raw[2] >> 4);
+  int32_t adc_T = ((int32_t)raw[3] << 12) | ((int32_t)raw[4] << 4) | (raw[5] >> 4);
+  int32_t adc_H = ((int32_t)raw[6] << 8)  | (int32_t)raw[7];
+  if (adc_T == 0x80000) return false;
+
+  // Bosch datasheet 32-bit integer compensation
+  int32_t var1 = ((((adc_T >> 3) - ((int32_t)bme_cal.dig_T1 << 1))) * ((int32_t)bme_cal.dig_T2)) >> 11;
+  int32_t var2 = (((((adc_T >> 4) - ((int32_t)bme_cal.dig_T1)) * ((adc_T >> 4) - ((int32_t)bme_cal.dig_T1))) >> 12) * ((int32_t)bme_cal.dig_T3)) >> 14;
+  bme_t_fine = var1 + var2;
+  tempC = ((bme_t_fine * 5 + 128) >> 8) / 100.0f;
+
+  int64_t p1 = ((int64_t)bme_t_fine) - 128000;
+  int64_t p2 = p1 * p1 * (int64_t)bme_cal.dig_P6;
+  p2 = p2 + ((p1 * (int64_t)bme_cal.dig_P5) << 17);
+  p2 = p2 + (((int64_t)bme_cal.dig_P4) << 35);
+  p1 = ((p1 * p1 * (int64_t)bme_cal.dig_P3) >> 8) + ((p1 * (int64_t)bme_cal.dig_P2) << 12);
+  p1 = (((((int64_t)1) << 47) + p1)) * ((int64_t)bme_cal.dig_P1) >> 33;
+  if (p1 == 0) return false;
+  int64_t p = 1048576 - adc_P;
+  p = (((p << 31) - p2) * 3125) / p1;
+  p1 = (((int64_t)bme_cal.dig_P9) * (p >> 13) * (p >> 13)) >> 25;
+  p2 = (((int64_t)bme_cal.dig_P8) * p) >> 19;
+  p = ((p + p1 + p2) >> 8) + (((int64_t)bme_cal.dig_P7) << 4);
+  pressHpa = (p / 256.0f) / 100.0f;
+
+  int32_t h = (bme_t_fine - ((int32_t)76800));
+  h = (((((adc_H << 14) - (((int32_t)bme_cal.dig_H4) << 20) - (((int32_t)bme_cal.dig_H5) * h)) + ((int32_t)16384)) >> 15) *
+       (((((((h * ((int32_t)bme_cal.dig_H6)) >> 10) * (((h * ((int32_t)bme_cal.dig_H3)) >> 11) + ((int32_t)32768))) >> 10) + ((int32_t)2097152)) *
+         ((int32_t)bme_cal.dig_H2) + 8192) >> 14));
+  h = (h - (((((h >> 15) * (h >> 15)) >> 7) * ((int32_t)bme_cal.dig_H1)) >> 4));
+  h = (h < 0 ? 0 : (h > 419430400 ? 419430400 : h));
+  humPct = (h >> 12) / 1024.0f;
+  return true;
 }
 /***************************************************************************************
 ** Function name: _setup_gpio()
@@ -240,19 +323,27 @@ void InputHandler(void) {
     }
 }
 void printMuxBootStatus() {
-  delay(1500);
-  probeBme280OnChannel2();
-  Serial.printf("[MUX-BOOT] 0x70 channel 2 -> status %u | bme=0x%02X id=0x%02X\n",
-                mux_last_status, bme_found_addr, bme_chip_id);
+  initBme280OnChannel2();
 }
-/*********************************************************************
-** Function: powerOff
-**********************************************************************/
-void powerOff() {}
+
+void powerOff () {}
+
 void checkReboot () {
   static bool muxBootPrinted = false;
+  static unsigned long lastBmeReadMs = 0;
+
   if (!muxBootPrinted) {
     muxBootPrinted = true;
     printMuxBootStatus();
+  }
+
+  unsigned long now = millis();
+  if (bme_ready && (now - lastBmeReadMs >= 1000)) {
+    lastBmeReadMs = now;
+    float tempC = 0.0f, humPct = 0.0f, pressHpa = 0.0f;
+    if (readBme280(tempC, humPct, pressHpa)) {
+      float tempF = tempC * 1.8f + 32.0f;
+      Serial.printf("TempC:%.2f TempF:%.2f Hum:%.2f Press:%.2f\n", tempC, tempF, humPct, pressHpa);
+    }
   }
 }
