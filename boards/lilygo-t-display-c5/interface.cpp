@@ -3,7 +3,7 @@
 #include "hal/device.h"
 #include "hal/inputs/buttons.h"
 #include <interface.h>
-
+#include <globals.h>
 #define BTN_A 0
 #define BTN_ACT LOW
 #define BTN_B 28
@@ -133,7 +133,7 @@ static bool initBme280OnChannel2() {
   return true;
 }
 
-static bool readBme280(float &tempC, float &humPct, float &pressHpa) {
+bool readBme280(float &tempC, float &humPct, float &pressHpa) {
   if (!bme_ready) return false;
   selectMuxChannel(2);
   if (mux_last_status != 0) return false;
