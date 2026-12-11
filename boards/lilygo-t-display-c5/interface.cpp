@@ -123,13 +123,13 @@ static bool initBme280OnChannel2() {
   bme_cal.dig_H5 = (int16_t)((c2[5] << 4) | (c2[4] >> 4));
   bme_cal.dig_H6 = (int8_t)c2[6];
 
-  // High-precision normal mode: Humidity x4, Temp x4, Press x16, IIR filter x16, 250ms standby
-  if (!bmeWriteReg(0xF2, 0x03)) return false; // osrs_h = x4
-  if (!bmeWriteReg(0xF5, 0x70)) return false; // t_sb = 250ms, filter = x16
-  if (!bmeWriteReg(0xF4, 0x77)) return false; // osrs_t = x4, osrs_p = x16, mode = Normal
+  // Low-heat forced mode: Humidity x1, Temp x1, Press x1, IIR filter off, Sleep until read
+    if (!bmeWriteReg(0xF2, 0x01)) return false; // osrs_h = x1
+    if (!bmeWriteReg(0xF5, 0x00)) return false; // filter = off
+    if (!bmeWriteReg(0xF4, 0x24)) return false; // osrs_t = x1, osrs_p = x1, mode = Sleep
 
-  bme_ready = true;
-  Serial.println("[BME280] initialized at 0x77 (ch2, high-precision normal mode)");
+    bme_ready = true;
+    Serial.println("[BME280] initialized at 0x77 (ch2, low-heat forced mode)");
   return true;
 }
 
@@ -137,7 +137,9 @@ bool readBme280(float &tempC, float &humPct, float &pressHpa) {
   if (!bme_ready) return false;
   selectMuxChannel(2);
   if (mux_last_status != 0) return false;
-
+// Trigger one forced measurement (~9ms), then chip automatically returns to sleep
+    if (!bmeWriteReg(0xF4, 0x25)) return false;
+    delay(10);
   uint8_t raw[8];
   if (!bmeReadBytes(0xF7, raw, 8)) return false;
 
@@ -329,21 +331,10 @@ void printMuxBootStatus() {
 void powerOff () {}
 
 void checkReboot () {
-  static bool muxBootPrinted = false;
-  static unsigned long lastBmeReadMs = 0;
+    static bool muxBootPrinted = false;
 
-  if (!muxBootPrinted) {
-    muxBootPrinted = true;
-    printMuxBootStatus();
-  }
-
-  unsigned long now = millis();
-  if (bme_ready && (now - lastBmeReadMs >= 1000)) {
-    lastBmeReadMs = now;
-    float tempC = 0.0f, humPct = 0.0f, pressHpa = 0.0f;
-    if (readBme280(tempC, humPct, pressHpa)) {
-      float tempF = tempC * 1.8f + 32.0f;
-      Serial.printf("TempC:%.2f TempF:%.2f Hum:%.2f Press:%.2f\n", tempC, tempF, humPct, pressHpa);
+    if (!muxBootPrinted) {
+        muxBootPrinted = true;
+        printMuxBootStatus();
     }
-  }
 }
