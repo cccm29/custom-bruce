@@ -11,12 +11,71 @@
 #include "modules/others/tururururu.h"
 #include "modules/others/u2f.h"
 // Removed: #include "modules/others/timer.h"
+extern bool readBme280(float &tempC, float &humPct, float &pressHpa);
 
+static void bme280EnvApp() {
+    tft.fillScreen(TFT_BLACK);
+    unsigned long lastReadMs = 0;
+
+    while (true) {
+        if (check(EscPress) || check(SelPress)) {
+            break;
+        }
+
+        unsigned long now = millis();
+        if (lastReadMs == 0 || (now - lastReadMs >= 1000)) {
+            lastReadMs = now;
+            float tempC = 0.0f, humPct = 0.0f, pressHpa = 0.0f;
+
+            tft.fillScreen(TFT_BLACK);
+            tft.fillRect(0, 0, 320, 26, TFT_DARKCYAN);
+            tft.setTextColor(TFT_WHITE, TFT_DARKCYAN);
+            tft.setTextSize(2);
+            tft.setCursor(8, 5);
+            tft.print("BME280 ENV (CH2)");
+
+            if (readBme280(tempC, humPct, pressHpa)) {
+                float tempF = tempC * 1.8f + 32.0f;
+
+                tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+                tft.setTextSize(3);
+                tft.setCursor(10, 38);
+                tft.printf("%.1fF", tempF);
+
+                tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+                tft.setTextSize(2);
+                tft.setCursor(150, 44);
+                tft.printf("(%.1fC)", tempC);
+
+                tft.setTextColor(TFT_CYAN, TFT_BLACK);
+                tft.setTextSize(2);
+                tft.setCursor(10, 82);
+                tft.printf("Humidity: %.1f%%", humPct);
+
+                tft.setTextColor(TFT_GREEN, TFT_BLACK);
+                tft.setCursor(10, 112);
+                tft.printf("Pressure: %.1f hPa", pressHpa);
+            } else {
+                tft.setTextColor(TFT_RED, TFT_BLACK);
+                tft.setTextSize(2);
+                tft.setCursor(10, 65);
+                tft.print("BME280 not detected");
+            }
+
+            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+            tft.setTextSize(1);
+            tft.setCursor(10, 152);
+            tft.print("Press Back / Select to exit");
+        }
+
+        delay(20);
+    }
+}
 void OthersMenu::optionsMenu() {
     options = {
         {"QRCodes",      qrcode_menu                  },
         {"Megalodon",    shark_setup                  },
-
+        {"BME280 Env",   bme280EnvApp                 },
 #if defined(HAS_MICROPHONE)
         {"Microphone",   [this]() { micMenu(); }      }, //@deveclipse
 #endif
