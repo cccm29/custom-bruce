@@ -58,6 +58,40 @@ void selectMuxChannel(uint8_t channel) {
   mux_last_status = Wire.endTransmission();
   Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
 }
+static uint8_t bme_found_addr = 0;
+static uint8_t bme_chip_id = 0;
+
+static void probeBme280OnChannel2() {
+  bme_found_addr = 0;
+  bme_chip_id = 0;
+  selectMuxChannel(2);
+  if (mux_last_status != 0) {
+    Serial.printf("[BME280] skipped probe, mux status=%u\n", mux_last_status);
+    return;
+  }
+
+  const uint8_t candidates[2] = {0x76, 0x77};
+  for (uint8_t i = 0; i < 2; i++) {
+    uint8_t addr = candidates[i];
+    Wire.beginTransmission(addr);
+    uint8_t ack = Wire.endTransmission();
+    if (ack == 0) {
+      bme_found_addr = addr;
+      Wire.beginTransmission(addr);
+      Wire.write(0xD0); // BME280 chip ID register
+      if (Wire.endTransmission(false) == 0 && Wire.requestFrom(addr, (uint8_t)1) == 1) {
+        bme_chip_id = Wire.read();
+      }
+      break;
+    }
+  }
+
+  if (bme_found_addr != 0) {
+    Serial.printf("[BME280] found at 0x%02X, chip_id=0x%02X\n", bme_found_addr, bme_chip_id);
+  } else {
+    Serial.println("[BME280] not found on ch2 (0x76/0x77)");
+  }
+}
 /***************************************************************************************
 ** Function name: _setup_gpio()
 ***************************************************************************************/
@@ -207,8 +241,9 @@ void InputHandler(void) {
 }
 void printMuxBootStatus() {
   delay(1500);
-  selectMuxChannel(2);
-  Serial.printf("[MUX-BOOT] 0x70 channel 2 -> status %u\n", mux_last_status);
+  probeBme280OnChannel2();
+  Serial.printf("[MUX-BOOT] 0x70 channel 2 -> status %u | bme=0x%02X id=0x%02X\n",
+                mux_last_status, bme_found_addr, bme_chip_id);
 }
 /*********************************************************************
 ** Function: powerOff
