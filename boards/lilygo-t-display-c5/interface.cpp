@@ -44,7 +44,19 @@ void initAnoEncoder () {
         seesaw_ready = true;
     }
 }
+#define MUX_ADDR 0x70
 
+void selectMuxChannel(uint8_t channel) {
+  if (!wire_initialized) {
+    Wire.begin(2, 3);
+    Wire.setClock(100000);
+    wire_initialized = true;
+  }
+  Wire.beginTransmission(MUX_ADDR);
+  Wire.write(1 << channel); // channel 2 -> 0x04
+  uint8_t err = Wire.endTransmission();
+  Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, err);
+}
 /***************************************************************************************
 ** Function name: _setup_gpio()
 ***************************************************************************************/
@@ -88,7 +100,7 @@ void _setup_gpio() {
     pinMode(TFT_RST, OUTPUT);
     pinMode(TFT_DC, OUTPUT);
     digitalWrite(TFT_DC, HIGH);
-
+selectMuxChannel(2);
 #ifdef HAS_2_BUTTONS
     hal_buttons_init_2(DeviceButtons{BTN_B, BTN_A}, 600);
 #endif
