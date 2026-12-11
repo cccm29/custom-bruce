@@ -45,6 +45,7 @@ void initAnoEncoder () {
     }
 }
 #define MUX_ADDR 0x70
+static uint8_t mux_last_status = 255;
 
 void selectMuxChannel(uint8_t channel) {
   if (!wire_initialized) {
@@ -54,8 +55,8 @@ void selectMuxChannel(uint8_t channel) {
   }
   Wire.beginTransmission(MUX_ADDR);
   Wire.write(1 << channel); // channel 2 -> 0x04
-  uint8_t err = Wire.endTransmission();
-  Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, err);
+  mux_last_status = Wire.endTransmission();
+  Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
 }
 /***************************************************************************************
 ** Function name: _setup_gpio()
@@ -204,12 +205,19 @@ void InputHandler(void) {
         lastAnoRight = anoRight;
     }
 }
+void printMuxBootStatus() {
+  delay(1500);
+  selectMuxChannel(2);
+  Serial.printf("[MUX-BOOT] 0x70 channel 2 -> status %u\n", mux_last_status);
+}
 /*********************************************************************
 ** Function: powerOff
 **********************************************************************/
 void powerOff() {}
-
-/*********************************************************************
-** Function: checkReboot
-**********************************************************************/
-void checkReboot() {}
+void checkReboot () {
+  static bool muxBootPrinted = false;
+  if (!muxBootPrinted) {
+    muxBootPrinted = true;
+    printMuxBootStatus();
+  }
+}
