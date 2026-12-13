@@ -200,6 +200,75 @@ bool initSi5351OnChannel3() {
     Serial.printf("[Si5351A] initialized at 0x60 (ch3, status=0x%02X, outputs disabled)\n", status);
     return true;
 }
+
+bool si5351_clk0_enabled = false;
+uint32_t si5351_clk0_hz = 10000000; // Default 10.000 MHz
+
+static void si5351WriteReg(uint8_t reg, uint8_t val) {
+    Wire.beginTransmission(0x60);
+    Wire.write(reg);
+    Wire.write(val);
+    Wire.endTransmission();
+}
+
+void setSi5351Clk0(uint32_t freqHz, bool enable) {
+    if (!si5351_ready) return;
+    if (freqHz < 100000) freqHz = 100000;       // 100 kHz min
+    if (freqHz > 150000000) freqHz = 150000000; // 150 MHz max
+    si5351_clk0_hz = freqHz;
+    si5351_clk0_enabled = enable;
+
+    selectMuxChannel(3);
+    if (mux_last_status != 0) return;
+
+    if (!enable) {
+        si5351WriteReg(0x03, 0xFF); // Disable all outputs
+        return;
+    }
+
+    // Choose Multisynth integer divider (even integer) so PLL stays in 600–900 MHz range
+    uint32_t div = 900000000ULL / freqHz;
+    if (div % 2 != 0) div--;
+    if (div < 6) div = 6;
+    if (div > 900) div = 900;
+
+    uint64_t pllFreq = (uint64_t)freqHz * div;
+    const uint32_t xtal = 25000000; // 25 MHz crystal
+    uint32_t a = pllFreq / xtal;
+    uint32_t rem = pllFreq % xtal;
+    uint32_t c = 1048575; // Max denominator (2^20 - 1)
+    uint32_t b = ((uint64_t)rem * c) / xtal;
+
+    uint32_t p1 = 128 * a + ((128 * b) / c) - 512;
+    uint32_t p2 = 128 * b - c * ((128 * b) / c);
+    uint32_t p3 = c;
+
+    // Program PLLA (registers 26..33)
+    si5351WriteReg(26, (p3 >> 8) & 0xFF);
+    si5351WriteReg(27, p3 & 0xFF);
+    si5351WriteReg(28, (p1 >> 16) & 0x03);
+    si5351WriteReg(29, (p1 >> 8) & 0xFF);
+    si5351WriteReg(30, p1 & 0xFF);
+    si5351WriteReg(31, ((p3 >> 12) & 0xF0) | ((p2 >> 16) & 0x0F));
+    si5351WriteReg(32, (p2 >> 8) & 0xFF);
+    si5351WriteReg(33, p2 & 0xFF);
+
+    // Program MultiSynth0 integer divider (registers 42..49)
+    uint32_t msP1 = 128 * div - 512;
+    si5351WriteReg(42, 0x00);
+    si5351WriteReg(43, 0x01);
+    si5351WriteReg(44, (msP1 >> 16) & 0x03);
+    si5351WriteReg(45, (msP1 >> 8) & 0xFF);
+    si5351WriteReg(46, msP1 & 0xFF);
+    si5351WriteReg(47, 0x00);
+    si5351WriteReg(48, 0x00);
+    si5351WriteReg(49, 0x00);
+
+    // Power up CLK0 (8 mA drive, PLLA source) and reset PLLA
+    si5351WriteReg(16, 0x4F);
+    si5351WriteReg(177, 0xA0);
+    si5351WriteReg(3, 0xFE); // Enable CLK0 only (bit 0 = 0)
+}
 /***************************************************************************************
 ** Function name: _setup_gpio()
 ***************************************************************************************/
