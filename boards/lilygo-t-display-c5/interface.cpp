@@ -177,6 +177,29 @@ bool readBme280(float &tempC, float &humPct, float &pressHpa) {
   humPct = (h >> 12) / 1024.0f;
   return true;
 }
+bool si5351_ready = false;
+
+bool initSi5351OnChannel3() {
+    selectMuxChannel(3);
+    if (mux_last_status != 0) return false;
+
+    // Ping Si5351A default I2C address (0x60) and read device status register 0x00
+    Wire.beginTransmission(0x60);
+    Wire.write(0x00);
+    if (Wire.endTransmission(false) != 0) return false;
+    if (Wire.requestFrom((uint8_t)0x60, (uint8_t)1) != 1) return false;
+    uint8_t status = Wire.read();
+
+    // Disable all outputs cleanly on boot (register 0x03 = 0xFF) so RF pins stay quiet until used
+    Wire.beginTransmission(0x60);
+    Wire.write(0x03);
+    Wire.write(0xFF);
+    if (Wire.endTransmission() != 0) return false;
+
+    si5351_ready = true;
+    Serial.printf("[Si5351A] initialized at 0x60 (ch3, status=0x%02X, outputs disabled)\n", status);
+    return true;
+}
 /***************************************************************************************
 ** Function name: _setup_gpio()
 ***************************************************************************************/
@@ -325,7 +348,8 @@ void InputHandler(void) {
     }
 }
 void printMuxBootStatus() {
-  initBme280OnChannel2();
+    initBme280OnChannel2();
+    initSi5351OnChannel3();
 }
 
 void powerOff () {}
