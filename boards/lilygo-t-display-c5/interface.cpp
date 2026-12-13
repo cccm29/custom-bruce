@@ -424,7 +424,6 @@ void InputHandler(void) {
         lastAnoDown = anoDown;
         lastAnoRight = anoRight;
     }
-}
 pinMode(BTN_A, INPUT_PULLUP);
     static bool lastBtnA = false;
     static unsigned long btnAPressStart = 0;
