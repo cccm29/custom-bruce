@@ -4,6 +4,8 @@
 #include "hal/inputs/buttons.h"
 #include <interface.h>
 #include <globals.h>
+#include <esp_sleep.h>
+#include "driver/rtc_io.h"
 #define BTN_A 0
 #define BTN_ACT LOW
 #define BTN_B 28
@@ -365,6 +367,13 @@ void _setBrightness(uint8_t brightval) {
 ** BTN_B (28) -> Next (click) / Sel (double click or hold)
 ** BTN_A (0)  -> Prev (click) / Esc (double click or hold)
 **********************************************************************/
+static void enterIo00DeepSleep() {
+    _setBrightness(0);
+    Serial.println("[PWR] IO00 held 3s -> entering deep sleep");
+    Serial.flush();
+    delay(20);
+    esp_deep_sleep_start();
+}
 void InputHandler(void) {
     static unsigned long lastRetry = 0;
 
@@ -416,6 +425,33 @@ void InputHandler(void) {
         lastAnoRight = anoRight;
     }
 }
+pinMode(BTN_A, INPUT_PULLUP);
+    static bool lastBtnA = false;
+    static unsigned long btnAPressStart = 0;
+    static bool deepSleepTriggered = false;
+    bool btnAPressed = (digitalRead(BTN_A) == BTN_ACT);
+    unsigned long nowMs = millis();
+
+    if (btnAPressed && !lastBtnA) {
+        btnAPressStart = nowMs;
+        deepSleepTriggered = false;
+        wakeUpScreen();
+        _setBrightness(255);
+        AnyKeyPress = true;
+    } else if (btnAPressed && lastBtnA) {
+        if (!deepSleepTriggered && (nowMs - btnAPressStart >= 3000)) {
+            deepSleepTriggered = true;
+            enterIo00DeepSleep();
+        }
+    } else if (!btnAPressed && lastBtnA) {
+        if (!deepSleepTriggered) {
+            EscPress = true;
+            PrevPress = true;
+            AnyKeyPress = true;
+        }
+        deepSleepTriggered = false;
+    }
+    lastBtnA = btnAPressed;
 void printMuxBootStatus() {
     initBme280OnChannel2();
     initSi5351OnChannel3();
