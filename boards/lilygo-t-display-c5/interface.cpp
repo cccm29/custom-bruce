@@ -450,7 +450,9 @@ pinMode(BTN_A, INPUT_PULLUP);
         }
         deepSleepTriggered = false;
     }
-    lastBtnA = btnAPressed;
+ lastBtnA = btnAPressed;
+}
+
 void printMuxBootStatus() {
     initBme280OnChannel2();
     initSi5351OnChannel3();
@@ -460,7 +462,6 @@ void powerOff () {}
 
 void checkReboot () {
     static bool muxBootPrinted = false;
-
     if (!muxBootPrinted) {
         muxBootPrinted = true;
         printMuxBootStatus();
