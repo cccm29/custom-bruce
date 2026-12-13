@@ -12,6 +12,10 @@
 #include "modules/others/u2f.h"
 // Removed: #include "modules/others/timer.h"
 extern bool readBme280(float &tempC, float &humPct, float &pressHpa);
+extern bool si5351_ready;
+extern bool si5351_clk0_enabled;
+extern uint32_t si5351_clk0_hz;
+extern void setSi5351Clk0(uint32_t freqHz, bool enable);
 
 static void bme280EnvApp() {
     tft.fillScreen(TFT_BLACK);
@@ -71,11 +75,87 @@ static void bme280EnvApp() {
         delay(20);
     }
 }
+
+static void si5351ClockApp() {
+    const uint32_t steps[] = {1000, 10000, 100000, 1000000}; // 1 kHz, 10 kHz, 100 kHz, 1 MHz
+    const char* stepLabels[] = {"1 kHz", "10 kHz", "100 kHz", "1 MHz"};
+    int stepIdx = 2; // Start at 100 kHz step
+    uint32_t freqHz = si5351_clk0_hz;
+    bool enabled = false;
+    bool redraw = true;
+
+    while (true) {
+        if (check(EscPress)) {
+            setSi5351Clk0(freqHz, false); // Always mute RF output on exit
+            break;
+        }
+        if (check(NextPress)) {
+            if (freqHz + steps[stepIdx] <= 150000000) freqHz += steps[stepIdx];
+            if (enabled) setSi5351Clk0(freqHz, true);
+            redraw = true;
+        }
+        if (check(PrevPress)) {
+            if (freqHz > 100000 + steps[stepIdx]) freqHz -= steps[stepIdx];
+            else freqHz = 100000;
+            if (enabled) setSi5351Clk0(freqHz, true);
+            redraw = true;
+        }
+        if (check(SelPress)) {
+            enabled = !enabled;
+            setSi5351Clk0(freqHz, enabled);
+            redraw = true;
+        }
+        if (check(UpPress) || check(DownPress)) {
+            stepIdx = (stepIdx + 1) % 4;
+            redraw = true;
+        }
+
+        if (redraw) {
+            redraw = false;
+            tft.fillScreen(TFT_BLACK);
+            tft.fillRect(0, 0, 320, 26, TFT_DARKCYAN);
+            tft.setTextColor(TFT_WHITE, TFT_DARKCYAN);
+            tft.setTextSize(2);
+            tft.setCursor(8, 5);
+            tft.print("SI5351A CLK0 (CH3)");
+
+            if (!si5351_ready) {
+                tft.setTextColor(TFT_RED, TFT_BLACK);
+                tft.setTextSize(2);
+                tft.setCursor(10, 65);
+                tft.print("Si5351A not detected");
+            } else {
+                tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+                tft.setTextSize(3);
+                tft.setCursor(10, 40);
+                tft.printf("%.3f MHz", freqHz / 1000000.0f);
+
+                tft.setTextSize(2);
+                tft.setCursor(10, 82);
+                tft.setTextColor(enabled ? TFT_GREEN : TFT_RED, TFT_BLACK);
+                tft.printf("Output: %s", enabled ? "ON (CLK0)" : "OFF (Muted)");
+
+                tft.setTextColor(TFT_CYAN, TFT_BLACK);
+                tft.setCursor(10, 110);
+                tft.printf("Step: %s", stepLabels[stepIdx]);
+            }
+
+            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+            tft.setTextSize(1);
+            tft.setCursor(10, 142);
+            tft.print("Rotate: Freq | Click: ON/OFF");
+            tft.setCursor(10, 154);
+            tft.print("Up/Dn: Step  | Back: Mute & Exit");
+        }
+        delay(15);
+    }
+}
 void OthersMenu::optionsMenu() {
     options = {
         {"QRCodes",      qrcode_menu                  },
         {"Megalodon",    shark_setup                  },
         {"BME280 Env",   bme280EnvApp                 },
+        {"Si5351A Clock", si5351ClockApp              },
 #if defined(HAS_MICROPHONE)
         {"Microphone",   [this]() { micMenu(); }      }, //@deveclipse
 #endif
