@@ -444,15 +444,13 @@ pinMode(BTN_A, INPUT_PULLUP);
             enterIo00DeepSleep();
         }
     } else if (!btnAPressed && lastBtnA) {
+        Serial.printf("[PWR] IO00 released after %lu ms\n", nowMs - btnAPressStart);
         if (!deepSleepTriggered) {
             EscPress = true;
             AnyKeyPress = true;
         }
         deepSleepTriggered = false;
     }
- lastBtnA = btnAPressed;
-}
-
 void printMuxBootStatus() {
     initBme280OnChannel2();
     initSi5351OnChannel3();
