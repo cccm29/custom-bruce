@@ -16,7 +16,7 @@ extern bool si5351_ready;
 extern bool si5351_clk0_enabled;
 extern uint32_t si5351_clk0_hz;
 extern void setSi5351Clk0(uint32_t freqHz, bool enable);
-
+extern void playMax98357TestTone();
 static void bme280EnvApp() {
     tft.fillScreen(TFT_BLACK);
     unsigned long lastReadMs = 0;
@@ -156,6 +156,7 @@ void OthersMenu::optionsMenu() {
         {"Megalodon",    shark_setup                  },
         {"BME280 Env",   bme280EnvApp                 },
         {"Si5351A Clock", si5351ClockApp              },
+        {"Amp Test Tone",   []() { playMax98357TestTone(); } },
 #if defined(HAS_MICROPHONE)
         {"Microphone",   [this]() { micMenu(); }      }, //@deveclipse
 #endif
