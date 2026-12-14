@@ -376,7 +376,6 @@ static void enterIo00DeepSleep() {
 }
 void InputHandler(void) {
     static unsigned long lastRetry = 0;
-    Serial.println("[IN] InputHandler");
     if (!seesaw_ready && millis() - lastRetry > 1000) {
         lastRetry = millis();
         initAnoEncoder();
@@ -428,35 +427,50 @@ pinMode(BTN_A, INPUT_PULLUP);
     static bool lastBtnA = false;
     static unsigned long btnAPressStart = 0;
     static bool deepSleepTriggered = false;
+    static bool ignoreReleaseAfterWake = false;
+    static bool wakeChecked = false;
+
+    if (!wakeChecked) {
+        wakeChecked = true;
+        if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_GPIO) {
+            ignoreReleaseAfterWake = true;
+            lastBtnA = (digitalRead(BTN_A) == BTN_ACT);
+        }
+    }
+
     bool btnAPressed = (digitalRead(BTN_A) == BTN_ACT);
     unsigned long nowMs = millis();
-static int lastRawBtnA = -1;
-    int rawBtnA = digitalRead(BTN_A);
-    if (rawBtnA != lastRawBtnA) {
-        lastRawBtnA = rawBtnA;
-        Serial.printf("[BTN_A] raw=%d BTN_ACT=%d pressed=%d\n", rawBtnA, BTN_ACT, btnAPressed ? 1 : 0);
-    }
+
     if (btnAPressed && !lastBtnA) {
         btnAPressStart = nowMs;
         deepSleepTriggered = false;
+        ignoreReleaseAfterWake = false;
         wakeUpScreen();
         _setBrightness(255);
         AnyKeyPress = true;
     } else if (btnAPressed && lastBtnA) {
-        if (!deepSleepTriggered && (nowMs - btnAPressStart >= 3000)) {
+        if (!deepSleepTriggered && (nowMs - btnAPressStart >= 3000UL)) {
             deepSleepTriggered = true;
-            Serial.println("[PWR] 3s threshold hit");
+            Serial.println("[PWR] 3s threshold hit -> deep sleep");
+            Serial.flush();
+            while (digitalRead(BTN_A) == BTN_ACT) {
+                delay(10);
+            }
+            delay(50);
+            esp_deep_sleep_enable_gpio_wakeup(1ULL << BTN_A, ESP_GPIO_WAKEUP_GPIO_LOW);
             enterIo00DeepSleep();
         }
-   } else if (!btnAPressed && lastBtnA) {
-        Serial.printf("[PWR] IO00 released after %lu ms\n", nowMs - btnAPressStart);
-        if (!deepSleepTriggered) {
+    } else if (!btnAPressed && lastBtnA) {
+        unsigned long heldMs = nowMs - btnAPressStart;
+        Serial.printf("[PWR] IO00 released after %lu ms\n", heldMs);
+        if (!deepSleepTriggered && !ignoreReleaseAfterWake && heldMs < 3000UL) {
             EscPress = true;
             AnyKeyPress = true;
         }
+        ignoreReleaseAfterWake = false;
         deepSleepTriggered = false;
     }
-}
+    lastBtnA = btnAPressed;
 
 void printMuxBootStatus() {
     initBme280OnChannel2();
