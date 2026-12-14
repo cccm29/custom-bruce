@@ -430,7 +430,12 @@ pinMode(BTN_A, INPUT_PULLUP);
     static bool deepSleepTriggered = false;
     bool btnAPressed = (digitalRead(BTN_A) == BTN_ACT);
     unsigned long nowMs = millis();
-
+static int lastRawBtnA = -1;
+    int rawBtnA = digitalRead(BTN_A);
+    if (rawBtnA != lastRawBtnA) {
+        lastRawBtnA = rawBtnA;
+        Serial.printf("[BTN_A] raw=%d BTN_ACT=%d pressed=%d\n", rawBtnA, BTN_ACT, btnAPressed ? 1 : 0);
+    }
     if (btnAPressed && !lastBtnA) {
         btnAPressStart = nowMs;
         deepSleepTriggered = false;
