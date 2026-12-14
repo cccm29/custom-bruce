@@ -471,7 +471,7 @@ pinMode(BTN_A, INPUT_PULLUP);
         deepSleepTriggered = false;
     }
     lastBtnA = btnAPressed;
-
+}
 void printMuxBootStatus() {
     initBme280OnChannel2();
     initSi5351OnChannel3();
