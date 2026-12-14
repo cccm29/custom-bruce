@@ -46,6 +46,43 @@ void initAnoEncoder () {
         seesaw_ready = true;
     }
 }
+#include <driver/i2s_std.h>
+
+#define MAX98357_BCLK 1
+#define MAX98357_LRC  8
+#define MAX98357_DIN  9
+
+static i2s_chan_handle_t max98357_tx_chan = nullptr;
+static bool max98357_ready = false;
+
+void initMax98357Audio() {
+  if (max98357_ready) return;
+
+  i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+  if (i2s_new_channel(&chan_cfg, &max98357_tx_chan, nullptr) != ESP_OK) return;
+
+  i2s_std_config_t std_cfg = {
+      .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
+      .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
+      .gpio_cfg = {
+          .mclk = I2S_GPIO_UNUSED,
+          .bclk = (gpio_num_t)MAX98357_BCLK,
+          .ws = (gpio_num_t)MAX98357_LRC,
+          .dout = (gpio_num_t)MAX98357_DIN,
+          .din = I2S_GPIO_UNUSED,
+          .invert_flags = {
+              .mclk_inv = false,
+              .bclk_inv = false,
+              .ws_inv = false,
+          },
+      },
+  };
+
+  if (i2s_channel_init_std_mode(max98357_tx_chan, &std_cfg) == ESP_OK &&
+      i2s_channel_enable(max98357_tx_chan) == ESP_OK) {
+    max98357_ready = true;
+  }
+}
 #define MUX_ADDR 0x70
 static uint8_t mux_last_status = 255;
 
