@@ -443,7 +443,7 @@ pinMode(BTN_A, INPUT_PULLUP);
             Serial.println("[PWR] 3s threshold hit");
             enterIo00DeepSleep();
         }
-    } else if (!btnAPressed && lastBtnA) {
+   } else if (!btnAPressed && lastBtnA) {
         Serial.printf("[PWR] IO00 released after %lu ms\n", nowMs - btnAPressStart);
         if (!deepSleepTriggered) {
             EscPress = true;
@@ -451,14 +451,16 @@ pinMode(BTN_A, INPUT_PULLUP);
         }
         deepSleepTriggered = false;
     }
+}
+
 void printMuxBootStatus() {
     initBme280OnChannel2();
     initSi5351OnChannel3();
 }
 
-void powerOff () {}
+void powerOff() {}
 
-void checkReboot () {
+void checkReboot() {
     static bool muxBootPrinted = false;
     if (!muxBootPrinted) {
         muxBootPrinted = true;
