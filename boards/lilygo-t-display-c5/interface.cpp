@@ -51,7 +51,7 @@ void initAnoEncoder () {
 #define MAX98357_BCLK 6
 #define MAX98357_LRC  4
 #define MAX98357_DIN  5
-#define MAX98357_SD   1
+#define MAX98357_SD   27
 
 static i2s_chan_handle_t max98357_tx_chan = nullptr;
 static bool max98357_ready = false;
@@ -62,8 +62,8 @@ void setMax98357AmpEnabled(bool enabled) {
 #include <math.h>
 
 void playMax98357TestTone() {
+    if (!max98357_ready) initMax98357Audio();
     if (!max98357_ready || max98357_tx_chan == nullptr) return;
-
     setMax98357AmpEnabled(true); // Unmute MAX98357A (GPIO 1 HIGH)
     delay(15);                   // Let Class-D wake cleanly without pop
 
