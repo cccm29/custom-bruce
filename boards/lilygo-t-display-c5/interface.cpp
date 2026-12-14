@@ -440,6 +440,7 @@ pinMode(BTN_A, INPUT_PULLUP);
     } else if (btnAPressed && lastBtnA) {
         if (!deepSleepTriggered && (nowMs - btnAPressStart >= 3000)) {
             deepSleepTriggered = true;
+            Serial.println("[PWR] 3s threshold hit");
             enterIo00DeepSleep();
         }
     } else if (!btnAPressed && lastBtnA) {
