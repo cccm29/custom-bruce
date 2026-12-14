@@ -59,7 +59,34 @@ static bool max98357_ready = false;
 void setMax98357AmpEnabled(bool enabled) {
     digitalWrite(MAX98357_SD, enabled ? HIGH : LOW);
 }
+#include <math.h>
 
+void playMax98357TestTone() {
+    if (!max98357_ready || max98357_tx_chan == nullptr) return;
+
+    setMax98357AmpEnabled(true); // Unmute MAX98357A (GPIO 1 HIGH)
+    delay(15);                   // Let Class-D wake cleanly without pop
+
+    const int sampleRate = 16000;
+    const int durationSamples = sampleRate / 2; // 0.5 second tone
+    int16_t buf[256];
+    size_t bytesWritten = 0;
+
+    for (int i = 0; i < durationSamples; i += 256) {
+        for (int j = 0; j < 256; ++j) {
+            float t = (float)(i + j) / (float)sampleRate;
+            buf[j] = (int16_t)(sinf(2.0f * 3.14159265f * 440.0f * t) * 8000.0f);
+        }
+        i2s_channel_write(max98357_tx_chan, buf, sizeof(buf), &bytesWritten, portMAX_DELAY);
+    }
+
+    // Flush silence before shutting down SD so there is no end-click
+    memset(buf, 0, sizeof(buf));
+    i2s_channel_write(max98357_tx_chan, buf, sizeof(buf), &bytesWritten, portMAX_DELAY);
+    delay(10);
+
+    setMax98357AmpEnabled(false); // Re-mute MAX98357A (GPIO 1 LOW)
+}
 void initMax98357Audio() {
     pinMode(MAX98357_SD, OUTPUT);
     setMax98357AmpEnabled(false); // Keep amp hardware-muted during screen redraws
