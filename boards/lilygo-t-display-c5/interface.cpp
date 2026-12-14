@@ -51,37 +51,45 @@ void initAnoEncoder () {
 #define MAX98357_BCLK 6
 #define MAX98357_LRC  4
 #define MAX98357_DIN  5
+#define MAX98357_SD   1
 
 static i2s_chan_handle_t max98357_tx_chan = nullptr;
 static bool max98357_ready = false;
 
+void setMax98357AmpEnabled(bool enabled) {
+    digitalWrite(MAX98357_SD, enabled ? HIGH : LOW);
+}
+
 void initMax98357Audio() {
-  if (max98357_ready) return;
+    pinMode(MAX98357_SD, OUTPUT);
+    setMax98357AmpEnabled(false); // Keep amp hardware-muted during screen redraws
 
-  i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
-  if (i2s_new_channel(&chan_cfg, &max98357_tx_chan, nullptr) != ESP_OK) return;
+    if (max98357_ready) return;
 
-  i2s_std_config_t std_cfg = {
-      .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
-      .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
-      .gpio_cfg = {
-          .mclk = I2S_GPIO_UNUSED,
-          .bclk = (gpio_num_t)MAX98357_BCLK,
-          .ws = (gpio_num_t)MAX98357_LRC,
-          .dout = (gpio_num_t)MAX98357_DIN,
-          .din = I2S_GPIO_UNUSED,
-          .invert_flags = {
-              .mclk_inv = false,
-              .bclk_inv = false,
-              .ws_inv = false,
-          },
-      },
-  };
+    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+    if (i2s_new_channel(&chan_cfg, &max98357_tx_chan, nullptr) != ESP_OK) return;
 
-  if (i2s_channel_init_std_mode(max98357_tx_chan, &std_cfg) == ESP_OK &&
-      i2s_channel_enable(max98357_tx_chan) == ESP_OK) {
-    max98357_ready = true;
-  }
+    i2s_std_config_t std_cfg = {
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
+        .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
+        .gpio_cfg = {
+            .mclk = I2S_GPIO_UNUSED,
+            .bclk = (gpio_num_t)MAX98357_BCLK,
+            .ws = (gpio_num_t)MAX98357_LRC,
+            .dout = (gpio_num_t)MAX98357_DIN,
+            .din = I2S_GPIO_UNUSED,
+            .invert_flags = {
+                .mclk_inv = false,
+                .bclk_inv = false,
+                .ws_inv = false,
+            },
+        },
+    };
+
+    if (i2s_channel_init_std_mode(max98357_tx_chan, &std_cfg) == ESP_OK &&
+        i2s_channel_enable(max98357_tx_chan) == ESP_OK) {
+        max98357_ready = true;
+    }
 }
 #define MUX_ADDR 0x70
 static uint8_t mux_last_status = 255;
