@@ -60,7 +60,7 @@ void setMax98357AmpEnabled(bool enabled) {
     digitalWrite(MAX98357_SD, enabled ? HIGH : LOW);
 }
 #include <math.h>
-
+void initMax98357Audio();
 void playMax98357TestTone() {
     if (!max98357_ready) initMax98357Audio();
     if (!max98357_ready || max98357_tx_chan == nullptr) return;
