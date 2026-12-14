@@ -376,7 +376,7 @@ static void enterIo00DeepSleep() {
 }
 void InputHandler(void) {
     static unsigned long lastRetry = 0;
-
+    Serial.println("[IN] InputHandler");
     if (!seesaw_ready && millis() - lastRetry > 1000) {
         lastRetry = millis();
         initAnoEncoder();
