@@ -445,7 +445,6 @@ pinMode(BTN_A, INPUT_PULLUP);
     } else if (!btnAPressed && lastBtnA) {
         if (!deepSleepTriggered) {
             EscPress = true;
-            PrevPress = true;
             AnyKeyPress = true;
         }
         deepSleepTriggered = false;
