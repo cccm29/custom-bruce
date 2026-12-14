@@ -48,9 +48,9 @@ void initAnoEncoder () {
 }
 #include <driver/i2s_std.h>
 
-#define MAX98357_BCLK 1
-#define MAX98357_LRC  8
-#define MAX98357_DIN  9
+#define MAX98357_BCLK 6
+#define MAX98357_LRC  4
+#define MAX98357_DIN  5
 
 static i2s_chan_handle_t max98357_tx_chan = nullptr;
 static bool max98357_ready = false;
