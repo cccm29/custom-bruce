@@ -1310,32 +1310,6 @@ while (rotarySteps < 0) {
                     DownPress = false;
                     redraw = true;
                 }
-                        x = 0;
-                    } else {
-                        x++;
-                    }
-                    if (y >= KeyboardHeight) y = -1;
-                    if (y == -1 && x >= buttons_number) x = 0;
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            x++;
-                            if (x >= KeyboardWidth) {
-                                x = 0;
-                                y++;
-                                if (y >= KeyboardHeight) {
-                                    y = -1;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    rotarySteps--;
-                    vTaskDelay(4 / portTICK_PERIOD_MS);
-                    PrevPress = false;
-                    NextPress = false;
-                    UpPress = false;
-                    DownPress = false;
-                    redraw = true;
                 }
                 }
             }
