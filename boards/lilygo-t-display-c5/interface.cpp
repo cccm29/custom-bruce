@@ -500,8 +500,8 @@ void InputHandler(void) {
         // Button presses using Bruce's existing variables
         if (anoSel && !lastAnoSel) { SelPress = true; AnyKeyPress = true; }
         if (anoEsc && !lastAnoEsc ) {PrevPress = true ; AnyKeyPress = true ; }
-        if (anoUp && !lastAnoUp ) {UpPress = true ; AnyKeyPress = true ; }
-        if (anoDown && !lastAnoDown ) {DownPress = true ; AnyKeyPress = true ; }
+        if (anoUp && !lastAnoUp ) {PrevPress = true ; AnyKeyPress = true ; }
+        if (anoDown && !lastAnoDown ) {NextPress = true ; AnyKeyPress = true ; }
         if (anoRight && !lastAnoRight ) {NextPress = true ; AnyKeyPress = true ; }
 
         lastAnoSel = anoSel;
