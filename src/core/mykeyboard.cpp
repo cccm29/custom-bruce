@@ -993,24 +993,13 @@ String generalKeyboard(
                 redraw = true;
             };
 
-            if (check(EscPress)) {
-                direction = !direction;
-                redraw = true;
-            }
             if (check(SelPress)) {
                 selection_made = true;
             } else if (check(NextPress)) {
                 if (direction) moveKeyboardCursorNext();
                 else moveKeyboardCursorPrev();
             } else if (check(PrevPress)) {
-                if (direction) {
-                    y++;
-                    if (y >= KeyboardHeight) { y = -1; }
-                } else {
-                    y--;
-                    if (y < -1) y = KeyboardHeight - 1;
-                }
-                redraw = true;
+                moveKeyboardCursorPrev();
             }
 #elif defined(HAS_3_BUTTONS) // StickCs and Core
             if (check(SelPress)) {
