@@ -90,11 +90,12 @@ void playMax98357TestTone() {
 void initMax98357Audio() {
     pinMode(MAX98357_SD, OUTPUT);
     setMax98357AmpEnabled(false); // Keep amp hardware-muted during screen redraws
-
-    if (max98357_ready) return;
+    if (max98357_ready && max98357_tx_chan != nullptr) {
+        return;
+    }
 
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
-    if (i2s_new_channel(&chan_cfg, &max98357_tx_chan, nullptr) != ESP_OK) return;
+    esp_err_t err_new = i2s_new_channel(&chan_cfg, &max98357_tx_chan, nullptr);
 
     i2s_std_config_t std_cfg = {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000),
@@ -113,11 +114,22 @@ void initMax98357Audio() {
         },
     };
 
-    if (i2s_channel_init_std_mode(max98357_tx_chan, &std_cfg) == ESP_OK &&
-        i2s_channel_enable(max98357_tx_chan) == ESP_OK) {
-        max98357_ready = true;
-    }
+    esp_err_t err_init = (err_new == ESP_OK)
+        ? i2s_channel_init_std_mode(max98357_tx_chan, &std_cfg)
+        : ESP_FAIL;
+
+    esp_err_t err_en = (err_init == ESP_OK)
+        ? i2s_channel_enable(max98357_tx_chan)
+        : ESP_FAIL;
+
+    Serial.printf("[I2S] new=%d (%s) init=%d (%s) en=%d (%s)\n",
+                  (int)err_new, esp_err_to_name(err_new),
+                  (int)err_init, esp_err_to_name(err_init),
+                  (int)err_en, esp_err_to_name(err_en));
+
+    max98357_ready = (err_new == ESP_OK && err_init == ESP_OK && err_en == ESP_OK);
 }
+ 
 #define MUX_ADDR 0x70
 static uint8_t mux_last_status = 255;
 
