@@ -952,247 +952,105 @@ String generalKeyboard(
 #endif
 
 #if HAS_1_BUTTON
-            auto moveKeyboardCursorNext = [&]() {
-                if (y < 0) {
-                    x++;
-                    if (x >= buttons_number) {
-                        y = 0;
-                        x = 0;
-                    }
-                } else {
-                    x++;
-                    if (x >= KeyboardWidth) {
-                        x = 0;
-                        y++;
-                    }
-                    if (y >= KeyboardHeight) { y = -1; }
-                }
-                redraw = true;
-            };
-
-            auto moveKeyboardCursorPrev = [&]() {
-                if (y < 0) {
-                    x--;
-                    if (x >= buttons_number) x = buttons_number - 2;
-                    if (x < 0) {
-                        y = KeyboardHeight - 1;
-                        x = KeyboardWidth - 1;
-                    }
-                } else {
-                    x--;
-                    if (x < 0) {
-                        y--;
-                        if (y < 0) {
-                            y = -1;
-                            x = buttons_number - 1;
-                        } else {
-                            x = KeyboardWidth - 1;
-                        }
-                    }
-                }
-                redraw = true;
-            };
-
-            if (check(SelPress)) {
-                selection_made = true;
-            } else if (check(NextPress)) {
-                if (direction) moveKeyboardCursorNext();
-                else moveKeyboardCursorPrev();
-            } else if (check(PrevPress)) {
-                moveKeyboardCursorPrev();
-            }
-#elif defined(HAS_3_BUTTONS) // StickCs and Core
-            if (check(SelPress)) {
-                selection_made = true;
+#if defined(HAS_ENCODER)
+#if !defined(HAS_TOUCH)
+      LongPress = true;
+#endif
+      if ((check(SelPress) || selection_made) && touchPoint.pressed == false) {
+        LongPress = false;
+        selection_made = true;
+      } else {
+        int32_t rotarySteps = drainRotarySteps();
+        if (rotarySteps != 0 && touchPoint.pressed == false) {
+          check(NextPress);
+          check(PrevPress);
+          while (rotarySteps < 0) {
+            if (x <= 0) {
+              y--;
+              if (y < -1) y = KeyboardHeight - 1;
+              if (y == -1) x = buttons_number - 1;
+              else x = KeyboardWidth - 1;
             } else {
-                /* Down Btn to move in X axis (to the right) */
-                if (longNextPress || NextPress) {
-                    unsigned long now = millis();
-                    if (!longNextPress) {
-                        longNextPress = 1;
-                        LongPress = true;
-                        LongPressTmp = now;
-                    }
-                    delay(1); // does not work without it
-                    // Check if the button is held long enough (long press)
-                    if (now - LongPressTmp > 300) {
-                        x--; // Long press action
-                        longNextPress = 2;
-                        LongPress = false;
-                        check(NextPress);
-                        LongPressTmp = now;
-                    } else if (!NextPress) {
-                        if (longNextPress != 2) x++; // Short press action
-                        longNextPress = 0;
-                    } else {
-                        continue;
-                    }
-                    LongPress = false;
-                    // delay(10);
-                    if (y < 0 && x >= buttons_number) x = 0;
-                    if (x >= KeyboardWidth) x = 0;
-                    else if (x < 0) x = KeyboardWidth - 1;
-
-                    // Skip over keys with '\0' value
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            x++;
-                            if (x >= KeyboardWidth) {
-                                x = 0;
-                                y++;
-                                if (y >= KeyboardHeight) {
-                                    y = -1;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    redraw = true;
-                }
-                /* UP Btn to move in Y axis (Downwards) */
-                if (longPrevPress || PrevPress) {
-                    unsigned long now = millis();
-                    if (!longPrevPress) {
-                        longPrevPress = 1;
-                        LongPress = true;
-                        LongPressTmp = now;
-                    }
-                    delay(1); // does not work without it
-                    // Check if the button is held long enough (long press)
-                    if (now - LongPressTmp > 300) {
-                        y--; // Long press action
-                        longPrevPress = 2;
-                        LongPress = false;
-                        check(PrevPress);
-                        LongPressTmp = now;
-                    } else if (!PrevPress) {
-                        if (longPrevPress != 2) y++; // Short press action
-                        longPrevPress = 0;
-                    } else {
-                        continue;
-                    }
-                    LongPress = false;
-                    if (y >= KeyboardHeight) {
-                        y = -1;
-                    } else if (y < -1) y = KeyboardHeight - 1;
-
-                    // Skip over keys with '\0' value
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            y++;
-                            if (y >= KeyboardHeight) {
-                                y = -1;
-                                break;
-                            }
-                        }
-                    }
-
-                    redraw = true;
-                }
+              x--;
             }
-#elif defined(HAS_5_BUTTONS) // Smoochie and Marauder-Mini
-            if (check(SelPress)) {
-                selection_made = true;
+            if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
+              while (keys[y][x][caps] == '\0') {
+                x--;
+                if (x < 0) {
+                  x = KeyboardWidth - 1;
+                  y--;
+                  if (y < -1) {
+                    y = KeyboardHeight - 1;
+                    x = KeyboardWidth - 1;
+                    break;
+                  }
+                }
+              }
+            }
+            rotarySteps++;
+            vTaskDelay(4 / portTICK_PERIOD_MS);
+            PrevPress = false;
+            NextPress = false;
+            UpPress = false;
+            DownPress = false;
+            redraw = true;
+          }
+          while (rotarySteps > 0) {
+            if ((x >= buttons_number - 1 && y <= -1) || (x >= KeyboardWidth - 1 && y >= 0)) {
+              y++;
+              x = 0;
             } else {
-                /* Down Btn to move in X axis (to the right) */
-                if (check(NextPress)) {
-                    x++;
-                    if ((y < 0 && x >= buttons_number) || x >= KeyboardWidth) x = 0;
-
-                    // Skip over keys with '\0' value
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            x++;
-                            if (x >= KeyboardWidth) {
-                                x = 0;
-                                y++;
-                                if (y >= KeyboardHeight) {
-                                    y = -1;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    redraw = true;
-                }
-                if (check(PrevPress)) {
-                    x--;
-                    if (y < 0 && x >= buttons_number) x = buttons_number - 1;
-                    else if (x < 0) x = KeyboardWidth - 1;
-
-                    // Skip over keys with '\0' value when moving backwards
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            x--;
-                            if (x < 0) {
-                                x = KeyboardWidth - 1;
-                                y--;
-                                if (y < 0) {
-                                    y = -1;
-                                    x = buttons_number - 1;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    redraw = true;
-                }
-                /* UP Btn to move in Y axis (Downwards) */
-                if (check(DownPress)) {
-                    y++;
-                    if (y > KeyboardHeight - 1) { y = -1; }
-
-                    // Skip over keys with '\0' value
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            y++;
-                            if (y >= KeyboardHeight) {
-                                y = -1;
-                                break;
-                            }
-                        }
-                    }
-
-                    redraw = true;
-                }
-                if (check(UpPress)) {
-                    y--;
-                    if (y < -1) y = KeyboardHeight - 1;
-
-                    // Skip over keys with '\0' value when moving upwards
-                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                        while (keys[y][x][caps] == '\0') {
-                            y--;
-                            if (y < 0) {
-                                y = -1;
-                                break;
-                            }
-                        }
-                    }
-
-                    redraw = true;
-                }
+              x++;
             }
-#elif defined(HAS_KEYBOARD)  // Cardputer, T-Deck and T-LoRa-Pager
-            if (KeyStroke.pressed) {
-                wakeUpScreen();
-                tft.setCursor(cursor_x, cursor_y);
-                String keyStr = "";
-                for (auto i : KeyStroke.word) {
-                    if (keyStr != "") {
-                        keyStr = keyStr + "+" + i;
-                    } else {
-                        keyStr += i;
-                    }
+            if (y >= KeyboardHeight) y = -1;
+            if (y == -1 && x >= buttons_number) x = 0;
+            if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
+              while (keys[y][x][caps] == '\0') {
+                x++;
+                if (x >= KeyboardWidth) {
+                  x = 0;
+                  y++;
+                  if (y >= KeyboardHeight) {
+                    y = -1;
+                    break;
+                  }
                 }
-
-                if (current_text.length() < max_size && !KeyStroke.enter && !KeyStroke.del) {
-                    current_text += keyStr;
-                    if (current_text.length() != (max_FM_size + 1) &&
-                        current_text.length() != (max_FM_size + 1))
+              }
+            }
+            rotarySteps--;
+            yield();
+            PrevPress = false;
+            NextPress = false;
+            UpPress = false;
+            DownPress = false;
+            redraw = true;
+          }
+        }
+      }
+#endif
+      if (check(SelPress)) {
+        selection_made = true;
+      } else if (check(NextPress)) {
+        if ((x >= buttons_number - 1 && y <= -1) || (x >= KeyboardWidth - 1 && y >= 0)) {
+          y++;
+          x = 0;
+        } else {
+          x++;
+        }
+        if (y >= KeyboardHeight) y = -1;
+        if (y == -1 && x >= buttons_number) x = 0;
+        redraw = true;
+      } else if (check(PrevPress)) {
+        if (x <= 0) {
+          y--;
+          if (y < -1) y = KeyboardHeight - 1;
+          if (y == -1) x = buttons_number - 1;
+          else x = KeyboardWidth - 1;
+        } else {
+          x--;
+        }
+        redraw = true;
+      }
                         tft.print(mask_input && !show_password ? repeatString(keyStr.length(), "*") : keyStr);
                     cursor_x = tft.getCursorX();
                     cursor_y = tft.getCursorY();
