@@ -484,14 +484,14 @@ void InputHandler(void) {
 
         wakeUpScreen(); // Always ensure screen wakes up on any input
 
-        // Rotary encoder rotation
+    // Rotary encoder rotation
         if (new_pos != last_encoder_pos) {
             if (new_pos > last_encoder_pos) {
                 DownPress = true;
-                NextPress = true;
+                PrevPress = true;
             } else {
                 UpPress = true;
-                PrevPress = true;
+                NextPress = true;
             }
             last_encoder_pos = new_pos;
             AnyKeyPress = true;
