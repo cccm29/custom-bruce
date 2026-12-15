@@ -1050,7 +1050,7 @@ String generalKeyboard(
           x--;
         }
         redraw = true;
-            
+#endif
             last_input_time = millis();
         }
 #ifdef HAS_ENCODER
