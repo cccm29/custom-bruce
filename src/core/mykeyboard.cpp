@@ -460,6 +460,8 @@ String generalKeyboard(
     String current_text, int max_size, String textbox_title, char keys[KeyboardHeight][KeyboardWidth][2],
     bool mask_input = false
 ) {
+    #undef HAS_1_BUTTON
+#define HAS_1_BUTTON 0
     max_FM_size = tftWidth / (LW * FM) - 1;
     max_FP_size = tftWidth / (LW)-2;
     resetTftDisplay();
