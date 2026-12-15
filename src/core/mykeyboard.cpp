@@ -1050,14 +1050,7 @@ String generalKeyboard(
           x--;
         }
         redraw = true;
-      }
-            } else if (action == KEYBOARD_CANCEL) { // BACK BTN
-                current_text = "\x1B";              // ASCII ESC CHARACTER
-                break;
-            } else if (action == KEYBOARD_REDRAW) {
-                redraw = true;
-            }
-
+            
             last_input_time = millis();
         }
 #ifdef HAS_ENCODER
