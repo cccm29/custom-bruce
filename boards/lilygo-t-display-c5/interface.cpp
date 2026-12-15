@@ -485,23 +485,23 @@ void InputHandler(void) {
         wakeUpScreen(); // Always ensure screen wakes up on any input
 
     // Rotary encoder rotation
-        if (new_pos != last_encoder_pos) {
+      if (new_pos != last_encoder_pos) {
             if (new_pos > last_encoder_pos) {
                 DownPress = true;
-                PrevPress = true;
+                NextPress = true;
             } else {
                 UpPress = true;
-                NextPress = true;
+                PrevPress = true;
             }
             last_encoder_pos = new_pos;
             AnyKeyPress = true;
         }
 
-        // Button presses using Bruce's existing variables
-        if (anoSel && !lastAnoSel) { SelPress = true; AnyKeyPress = true; }
+      // Button presses using Bruce's existing variables
+        if (anoSel && !lastAnoSel ) {SelPress = true ; AnyKeyPress = true ; }
         if (anoEsc && !lastAnoEsc ) {PrevPress = true ; AnyKeyPress = true ; }
-        if (anoUp && !lastAnoUp ) {PrevPress = true ; AnyKeyPress = true ; }
-        if (anoDown && !lastAnoDown ) {NextPress = true ; AnyKeyPress = true ; }
+        if (anoUp && !lastAnoUp ) {UpPress = true ; AnyKeyPress = true ; }
+        if (anoDown && !lastAnoDown ) {DownPress = true ; AnyKeyPress = true ; }
         if (anoRight && !lastAnoRight ) {NextPress = true ; AnyKeyPress = true ; }
 
         lastAnoSel = anoSel;
