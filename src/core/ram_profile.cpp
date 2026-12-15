@@ -22,7 +22,7 @@ void ramProfileLog(const char *stage) {
 
     Serial.printf(
         "[RAMLOG] t=%6lums stage=%-20s | heap free=%7u minEver=%7u | internal free=%7u "
-        "largest=%7u dma=%7u | psram free=%8u\n",
+        "largest=%7u dma=%7u | psram free=%8lu\n",
         millis(),
         stage,
         freeHeap,
