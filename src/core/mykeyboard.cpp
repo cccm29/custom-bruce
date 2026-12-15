@@ -1310,43 +1310,36 @@ while (rotarySteps < 0) {
                     DownPress = false;
                     redraw = true;
                 }
-                    while (rotarySteps > 0) {
-                        if (EscPress) {
-                            y--;
-                        } else if (x <= 0) {
-                            y--;
-                            if (y == -1) x = buttons_number - 1;
-                            else x = KeyboardWidth - 1;
-                        } else x--;
-
-                        if (y < -1) {
-                            y = KeyboardHeight - 1;
-                            x = KeyboardWidth - 1;
-                        }
-
-                        if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                            while (keys[y][x][caps] == '\0') {
-                                x--;
-                                if (x < 0) {
-                                    x = KeyboardWidth - 1;
-                                    y--;
-                                    if (y < 0) {
-                                        y = -1;
-                                        x = buttons_number - 1;
-                                        break;
-                                    }
+                while (rotarySteps > 0) {
+                    if ((x >= buttons_number - 1 && y <= -1) || (x >= KeyboardWidth - 1 && y >= 0)) {
+                        y++;
+                        x = 0;
+                    } else {
+                        x++;
+                    }
+                    if (y >= KeyboardHeight) y = -1;
+                    if (y == -1 && x >= buttons_number) x = 0;
+                    if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
+                        while (keys[y][x][caps] == '\0') {
+                            x++;
+                            if (x >= KeyboardWidth) {
+                                x = 0;
+                                y++;
+                                if (y >= KeyboardHeight) {
+                                    y = -1;
+                                    break;
                                 }
                             }
                         }
-
-                        rotarySteps--;
-                        vTaskDelay(4 / portTICK_PERIOD_MS);
-                        PrevPress = false;
-                        NextPress = false;
-                        UpPress = false;
-                        DownPress = false;
-                        redraw = true;
                     }
+                    rotarySteps--;
+                    vTaskDelay(4 / portTICK_PERIOD_MS);
+                    PrevPress = false;
+                    NextPress = false;
+                    UpPress = false;
+                    DownPress = false;
+                    redraw = true;
+                }
                 }
             }
 #endif
