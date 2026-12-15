@@ -408,6 +408,8 @@ selectMuxChannel(2);
 
     pinMode(TFT_CS, OUTPUT);
     digitalWrite(TFT_CS, HIGH);
+    pinMode(27, OUTPUT);
+    digitalWrite(27, LOW);
 }
 
 /***************************************************************************************
