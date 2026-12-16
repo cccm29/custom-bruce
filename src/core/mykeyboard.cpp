@@ -1054,6 +1054,21 @@ String generalKeyboard(
 #ifdef HAS_ENCODER
         vTaskDelay(4 / portTICK_PERIOD_MS);
 #endif
+        if (selection_made) {
+      selection_made = false;
+      char ch = (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth)
+                  ? keys[y][x][caps ? 1 : 0]
+                  : '\0';
+      KeyboardAction act = handleKeyboardSelection(
+          x, y, current_text, caps, direction, cursor_x, cursor_y, max_size,
+          ch, mask_input && !show_password);
+      if (act == KEYBOARD_OK || act == KEYBOARD_CANCEL) {
+        break;
+      }
+      if (act == KEYBOARD_REDRAW) {
+        redraw = true;
+      }
+    }
     }
 
     // Resets screen when finished writing
