@@ -861,7 +861,7 @@ String generalKeyboard(
             last_input_time = millis() + 100;
         }
 
-        if (millis() - last_input_time > 60) { // INPUT DEBOUCING
+        if (millis() - last_input_time > 30) { // INPUT DEBOUCING
             // waits at least 250ms before accepting another input, to prevent rapid involuntary repeats
 
 #if defined(HAS_TOUCH) // CYD, Core2, CoreS3
