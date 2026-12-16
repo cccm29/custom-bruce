@@ -1047,7 +1047,7 @@ String generalKeyboard(
         } else {
           x--;
         }
-        redraw = true;
+        redraw = true;}
 #endif
             last_input_time = millis();
         }
