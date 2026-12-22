@@ -557,6 +557,7 @@ rmt_channel_handle_t setup_rf_rx(bool radioReady) {
     rx_channel_cfg.gpio_num = bruceConfigPins.rfModule == CC1101_SPI_MODULE
                                   ? gpio_num_t(bruceConfigPins.CC1101_bus.io0)
                                   : gpio_num_t(bruceConfigPins.rfRx); // GPIO number
+    if (rx_channel_cfg.gpio_num < 0) return nullptr;
     rx_channel_cfg.clk_src = RMT_CLK_SRC_DEFAULT;                     // select source clock
     rx_channel_cfg.resolution_hz = 1 * 1000 * 1000; // 1 MHz tick resolution, i.e., 1 tick = 1 µs
     rx_channel_cfg.mem_block_symbols = 64;          // memory block size, 64 * 4 = 256 Bytes
