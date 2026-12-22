@@ -231,6 +231,11 @@ void RfCodes::keeloq_step(uint16_t step) {
 
     key = reverse_bits(encrypted, 32) << 32 | reverse_bits(fix, 32);
 }
+static void safeIoExpanderPin(uint8_t pin, uint8_t level) {
+    // Only call ioExpander when I2C has been initialized so i2cWrite() cannot flood
+    if (!cc1101_spi_ready) return;
+    ioExpander.turnPinOnOff(pin, level);
+}
 
 // split_string + KeeloqKeystore moved to protocols/rf_keeloq.cpp.
 
