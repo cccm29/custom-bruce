@@ -266,10 +266,11 @@ bool initRfModule(String mode, float frequency) {
         if (ELECHOUSE_cc1101.getCC1101()) { // Check the CC1101 Spi connection.
             Serial.println("cc1101 Connection OK");
         } else {
-            displayError("CC1101 not found");
-            Serial.println("cc1101 Connection Error");
-            return false;
-        }
+        cc1101_spi_ready = false;
+        displayError("CC1101 not found");
+        Serial.println("cc1101 Connection Error");
+        return false;
+    }
 
         // make sure it is in idle state when changing frequency and other parameters
         // "If any frequency programming register is altered when the frequency synthesizer is running, the
