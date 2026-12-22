@@ -148,26 +148,31 @@ void selectMuxChannel(uint8_t channel) {
 #define BME280_ADDR 0x77
 
 struct Bme280Calib {
-  uint16_t dig_T1;
-  int16_t  dig_T2, dig_T3;
-  uint16_t dig_P1;
-  int16_t  dig_P2, dig_P3, dig_P4, dig_P5, dig_P6, dig_P7, dig_P8, dig_P9;
-  uint8_t  dig_H1, dig_H3;
-  int16_t  dig_H2, dig_H4, dig_H5;
-  int8_t   dig_H6;
+    uint16_t dig_T1;
+    int16_t dig_T2, dig_T3;
+    uint16_t dig_P1;
+    int16_t dig_P2, dig_P3, dig_P4, dig_P5, dig_P6, dig_P7, dig_P8, dig_P9;
+    uint8_t dig_H1, dig_H3;
+    int16_t dig_H2, dig_H4, dig_H5;
+    int8_t dig_H6;
 };
 
 static Bme280Calib bme_cal;
 static bool bme_ready = false;
 static int32_t bme_t_fine = 0;
+static uint8_t bme_addr = BME280_ADDR;
+
+static bool bmeReadBytesAt(uint8_t addr, uint8_t reg, uint8_t *buf, uint8_t len) {
+    Wire.beginTransmission(addr);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) != 0) return false;
+    if (Wire.requestFrom(addr, len) != len) return false;
+    for (uint8_t i = 0; i < len; i++) buf[i] = Wire.read();
+    return true;
+}
 
 static bool bmeReadBytes(uint8_t reg, uint8_t *buf, uint8_t len) {
-  Wire.beginTransmission(BME280_ADDR);
-  Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom((uint8_t)BME280_ADDR, len) != len) return false;
-  for (uint8_t i = 0; i < len; i++) buf[i] = Wire.read();
-  return true;
+    return bmeReadBytesAt(bme_addr, reg, buf, len);
 }
 
 static bool bmeWriteReg(uint8_t reg, uint8_t val) {
