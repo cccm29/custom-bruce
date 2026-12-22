@@ -361,15 +361,16 @@ void deinitRfModule() {
     if (bruceConfigPins.rfModule == CC1101_SPI_MODULE) {
         if (cc1101_spi_ready) {
             ELECHOUSE_cc1101.setSidle();
+            digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
+            digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
+            ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
+            ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
             cc1101_spi_ready = false;
         }
-        digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
-        digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
-        ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
-        ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
-    } else digitalWrite(bruceConfigPins.rfTx, LED_OFF);
+    } else {
+        digitalWrite(bruceConfigPins.rfTx, LED_OFF);
+    }
 }
-
 void initCC1101once(SPIClass *SSPI) {
     // the init (); command may only be executed once in the entire program sequence. Otherwise problems can
     // arise.  https://github.com/LSatan/SmartRC-CC1101-Driver-Lib/issues/65
