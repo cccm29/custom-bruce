@@ -29,13 +29,22 @@ int32_t last_encoder_pos = 0;
 bool seesaw_ready = false;
 bool wire_initialized = false;
 
-void initAnoEncoder () {
-    if (!wire_initialized) {
-        Wire.begin(2, 3);
-        Wire.setClock(100000);
-        wire_initialized = true;
+bool ensureWireReady() {
+    if (wire_initialized) {
+        return true;
     }
+    wire_initialized = Wire.begin(2, 3);
+    if (wire_initialized) {
+        Wire.setClock(100000);
+    }
+    return wire_initialized;
+}
 
+void initAnoEncoder() {
+    if (!ensureWireReady()) {
+        seesaw_ready = false;
+        return;
+    }
     if (ss.begin(SEESAW_ADDR, false)) {
         ss.pinMode(SS_SWITCH_UP, INPUT_PULLUP);
         ss.pinMode(SS_SWITCH_DOWN, INPUT_PULLUP);
@@ -44,6 +53,8 @@ void initAnoEncoder () {
         ss.pinMode(SS_SWITCH_SELECT, INPUT_PULLUP);
         last_encoder_pos = ss.getEncoderPosition();
         seesaw_ready = true;
+    } else {
+        seesaw_ready = false;
     }
 }
 
