@@ -146,15 +146,17 @@ void initMax98357Audio() {
 static uint8_t mux_last_status = 255;
 
 void selectMuxChannel(uint8_t channel) {
-  if (!wire_initialized) {
-    Wire.begin(2, 3);
-    Wire.setClock(100000);
-    wire_initialized = true;
-  }
-  Wire.beginTransmission(MUX_ADDR);
-  Wire.write(1 << channel); // channel 2 -> 0x04
-  mux_last_status = Wire.endTransmission();
-  Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
+    if (!wireCanTransact()) {
+        mux_last_status = 255;
+        return;
+    }
+    Wire.beginTransmission(MUX_ADDR);
+    Wire.write(1 << channel); // channel 2 -> 0x04
+    mux_last_status = Wire.endTransmission();
+    if (mux_last_status != 0) {
+        wire_cooldown_until_ms = millis() + 2000;
+    }
+    Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
 }
 #define BME280_ADDR 0x77
 
