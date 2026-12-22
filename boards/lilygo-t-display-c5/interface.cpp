@@ -29,22 +29,13 @@ int32_t last_encoder_pos = 0;
 bool seesaw_ready = false;
 bool wire_initialized = false;
 
-bool ensureWireReady() {
-    if (wire_initialized) {
-        return true;
-    }
-    wire_initialized = Wire.begin(2, 3);
-    if (wire_initialized) {
+void initAnoEncoder () {
+    if (!wire_initialized) {
+        Wire.begin(2, 3);
         Wire.setClock(100000);
+        wire_initialized = true;
     }
-    return wire_initialized;
-}
 
-void initAnoEncoder() {
-    if (!ensureWireReady()) {
-        seesaw_ready = false;
-        return;
-    }
     if (ss.begin(SEESAW_ADDR, false)) {
         ss.pinMode(SS_SWITCH_UP, INPUT_PULLUP);
         ss.pinMode(SS_SWITCH_DOWN, INPUT_PULLUP);
@@ -53,8 +44,6 @@ void initAnoEncoder() {
         ss.pinMode(SS_SWITCH_SELECT, INPUT_PULLUP);
         last_encoder_pos = ss.getEncoderPosition();
         seesaw_ready = true;
-    } else {
-        seesaw_ready = false;
     }
 }
 
@@ -146,17 +135,15 @@ void initMax98357Audio() {
 static uint8_t mux_last_status = 255;
 
 void selectMuxChannel(uint8_t channel) {
-    if (!wireCanTransact()) {
-        mux_last_status = 255;
-        return;
-    }
-    Wire.beginTransmission(MUX_ADDR);
-    Wire.write(1 << channel); // channel 2 -> 0x04
-    mux_last_status = Wire.endTransmission();
-    if (mux_last_status != 0) {
-        wire_cooldown_until_ms = millis() + 2000;
-    }
-    Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
+  if (!wire_initialized) {
+    Wire.begin(2, 3);
+    Wire.setClock(100000);
+    wire_initialized = true;
+  }
+  Wire.beginTransmission(MUX_ADDR);
+  Wire.write(1 << channel); // channel 2 -> 0x04
+  mux_last_status = Wire.endTransmission();
+  Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
 }
 #define BME280_ADDR 0x77
 
@@ -374,10 +361,10 @@ void setSi5351Clk0(uint32_t freqHz, bool enable) {
 ***************************************************************************************/
 void _setup_gpio() {
     bruceConfigPins.i2c_bus = {(gpio_num_t)2, (gpio_num_t)3}; // sda, scl (Grove)
-    bruceConfigPins.rfTx = GPIO_NUM_NC;
-    bruceConfigPins.rfRx = GPIO_NUM_NC;
-    bruceConfigPins.irTx = GPIO_NUM_NC;
-    bruceConfigPins.irRx = GPIO_NUM_NC;
+    bruceConfigPins.rfTx = 2;
+    bruceConfigPins.rfRx = 3;
+    bruceConfigPins.irTx = 1;
+    bruceConfigPins.irRx = 1;
     bruceConfigPins.rotation = 1;
     bruceConfigPins.uart_bus = {(gpio_num_t)12, (gpio_num_t)11}; // rx, tx
     bruceConfigPins.gps_bus = {(gpio_num_t)4, (gpio_num_t)5};    // rx, tx (shares radio pins 4/5)
