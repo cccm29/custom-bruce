@@ -231,11 +231,6 @@ void RfCodes::keeloq_step(uint16_t step) {
 
     key = reverse_bits(encrypted, 32) << 32 | reverse_bits(fix, 32);
 }
-static void safeIoExpanderPin(uint8_t pin, uint8_t level) {
-    // Only call ioExpander when I2C has been initialized so i2cWrite() cannot flood
-    if (!cc1101_spi_ready) return;
-    ioExpander.turnPinOnOff(pin, level);
-}
 
 // split_string + KeeloqKeystore moved to protocols/rf_keeloq.cpp.
 
@@ -271,11 +266,10 @@ bool initRfModule(String mode, float frequency) {
         if (ELECHOUSE_cc1101.getCC1101()) { // Check the CC1101 Spi connection.
             Serial.println("cc1101 Connection OK");
         } else {
-        cc1101_spi_ready = false;
-        displayError("CC1101 not found");
-        Serial.println("cc1101 Connection Error");
-        return false;
-    }
+            displayError("CC1101 not found");
+            Serial.println("cc1101 Connection Error");
+            return false;
+        }
 
         // make sure it is in idle state when changing frequency and other parameters
         // "If any frequency programming register is altered when the frequency synthesizer is running, the
@@ -366,16 +360,15 @@ void deinitRfModule() {
     if (bruceConfigPins.rfModule == CC1101_SPI_MODULE) {
         if (cc1101_spi_ready) {
             ELECHOUSE_cc1101.setSidle();
-            digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
-            digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
-            ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
-            ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
             cc1101_spi_ready = false;
         }
-    } else {
-        digitalWrite(bruceConfigPins.rfTx, LED_OFF);
-    }
+        digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
+        digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
+        ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
+        ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
+    } else digitalWrite(bruceConfigPins.rfTx, LED_OFF);
 }
+
 void initCC1101once(SPIClass *SSPI) {
     // the init (); command may only be executed once in the entire program sequence. Otherwise problems can
     // arise.  https://github.com/LSatan/SmartRC-CC1101-Driver-Lib/issues/65
@@ -564,7 +557,6 @@ rmt_channel_handle_t setup_rf_rx(bool radioReady) {
     rx_channel_cfg.gpio_num = bruceConfigPins.rfModule == CC1101_SPI_MODULE
                                   ? gpio_num_t(bruceConfigPins.CC1101_bus.io0)
                                   : gpio_num_t(bruceConfigPins.rfRx); // GPIO number
-    if (rx_channel_cfg.gpio_num < 0) return nullptr;
     rx_channel_cfg.clk_src = RMT_CLK_SRC_DEFAULT;                     // select source clock
     rx_channel_cfg.resolution_hz = 1 * 1000 * 1000; // 1 MHz tick resolution, i.e., 1 tick = 1 µs
     rx_channel_cfg.mem_block_symbols = 64;          // memory block size, 64 * 4 = 256 Bytes
