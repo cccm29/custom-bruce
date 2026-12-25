@@ -366,14 +366,14 @@ void setSi5351Clk0(uint32_t freqHz, bool enable) {
 ***************************************************************************************/
 void _setup_gpio() {
     bruceConfigPins.i2c_bus = {(gpio_num_t)2, (gpio_num_t)3}; // sda, scl (Grove)
-    bruceConfigPins.rfTx = 2;
-    bruceConfigPins.rfRx = 3;
+    bruceConfigPins.rfTx = GPIO_NUM_NC;
+    bruceConfigPins.rfRx = GPIO_NUM_NC;
     bruceConfigPins.irTx = 1;
     bruceConfigPins.irRx = 1;
     bruceConfigPins.rotation = 1;
     bruceConfigPins.uart_bus = {(gpio_num_t)12, (gpio_num_t)11}; // rx, tx
     bruceConfigPins.gps_bus = {(gpio_num_t)4, (gpio_num_t)5};    // rx, tx (shares radio pins 4/5)
-    bruceConfigPins.badusb_bus = {(gpio_num_t)2, (gpio_num_t)3}; // rx, tx
+    bruceConfigPins.badusb_bus = {GPIO_NUM_NC, GPIO_NUM_NC};
    bruceConfigPins.SDCARD_bus = {
         (gpio_num_t)6, (gpio_num_t)5, (gpio_num_t)4, (gpio_num_t)10
     }; // sck,miso,mosi,cs (no microSD on this board)
