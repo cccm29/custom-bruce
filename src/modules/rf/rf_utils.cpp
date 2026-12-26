@@ -337,21 +337,22 @@ bool initRfModule(String mode, float frequency) {
             // return false;
         }
 
-        if (mode == "tx") {
+if (mode == "tx") {
             gsetRfTxPin(false);
-            if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfTx)) sdcardSPI.end();
-            gpio_reset_pin((gpio_num_t)bruceConfigPins.rfTx);
-            pinMode(bruceConfigPins.rfTx, OUTPUT);
-            digitalWrite(bruceConfigPins.rfTx, LOW);
-
-        } else if (mode == "rx") {
-            // Rx Mode
+            if (bruceConfigPins.rfTx >= 0 && bruceConfigPins.rfTx != 2 && bruceConfigPins.rfTx != 3) {
+                if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfTx)) sdcardSPI.end();
+                gpio_reset_pin((gpio_num_t)bruceConfigPins.rfTx);
+                pinMode(bruceConfigPins.rfTx, OUTPUT);
+                digitalWrite(bruceConfigPins.rfTx, LOW);
+            }
+        } else if (mode == "rx") { // Rx Mode
             gsetRfRxPin(false);
-            if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfRx)) sdcardSPI.end();
-            gpio_reset_pin((gpio_num_t)bruceConfigPins.rfRx);
-            pinMode(bruceConfigPins.rfRx, INPUT);
+            if (bruceConfigPins.rfRx >= 0 && bruceConfigPins.rfRx != 2 && bruceConfigPins.rfRx != 3) {
+                if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfRx)) sdcardSPI.end();
+                gpio_reset_pin((gpio_num_t)bruceConfigPins.rfRx);
+                pinMode(bruceConfigPins.rfRx, INPUT);
+            }
         }
-    }
     // no error
     return true;
 }
