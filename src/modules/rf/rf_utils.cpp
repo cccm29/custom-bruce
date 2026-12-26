@@ -373,7 +373,7 @@ void deinitRfModule() {
             ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
             ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
         }
-    } else if (bruceConfigPins.rfTx >= 0) {
+} else if (bruceConfigPins.rfTx >= 0 && bruceConfigPins.rfTx != 2 && bruceConfigPins.rfTx != 3) {
         digitalWrite(bruceConfigPins.rfTx, LED_OFF);
     }
 }
