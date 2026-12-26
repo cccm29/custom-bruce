@@ -98,8 +98,12 @@ void RFJammer::setup() {
         return;
     }
 
-    isCC1101 = (bruceConfigPins.rfModule == CC1101_SPI_MODULE);
+   isCC1101 = (bruceConfigPins.rfModule == CC1101_SPI_MODULE);
     if (isCC1101) { nTransmitterPin = bruceConfigPins.CC1101_bus.io0; }
+    if (nTransmitterPin < 0 || (!isCC1101 && (nTransmitterPin == 2 || nTransmitterPin == 3))) {
+        sendRF = false;
+        return;
+    }
 
     sendRF = true;
     pulseCount = 0;
