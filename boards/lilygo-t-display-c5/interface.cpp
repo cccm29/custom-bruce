@@ -411,6 +411,7 @@ void _setup_gpio() {
     bruceConfigPins.i2c_bus = {(gpio_num_t)2, (gpio_num_t)3}; // sda, scl (Grove)
     bruceConfigPins.rfTx = GPIO_NUM_NC;
     bruceConfigPins.rfRx = GPIO_NUM_NC;
+    bruceConfigPins.rfModule = CC1101_SPI_MODULE;
     bruceConfigPins.irTx = 1;
     bruceConfigPins.irRx = 1;
     bruceConfigPins.rotation = 1;
