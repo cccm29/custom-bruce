@@ -362,11 +362,19 @@ void deinitRfModule() {
             ELECHOUSE_cc1101.setSidle();
             cc1101_spi_ready = false;
         }
-        digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
-        digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
-        ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
-        ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
-    } else digitalWrite(bruceConfigPins.rfTx, LED_OFF);
+        if (bruceConfigPins.CC1101_bus.io0 >= 0) {
+            digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
+        }
+        if (bruceConfigPins.CC1101_bus.cs >= 0) {
+            digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
+        }
+        if (bruceConfigPins.sys_i2c.sda >= 0 && bruceConfigPins.sys_i2c.scl >= 0) {
+            ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
+            ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
+        }
+    } else if (bruceConfigPins.rfTx >= 0) {
+        digitalWrite(bruceConfigPins.rfTx, LED_OFF);
+    }
 }
 
 void initCC1101once(SPIClass *SSPI) {
