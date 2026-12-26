@@ -412,15 +412,15 @@ void _setup_gpio() {
     bruceConfigPins.rfTx = GPIO_NUM_NC;
     bruceConfigPins.rfRx = GPIO_NUM_NC;
     bruceConfigPins.rfModule = CC1101_SPI_MODULE;
-    bruceConfigPins.irTx = 1;
-    bruceConfigPins.irRx = 1;
+    bruceConfigPins.irTx = GPIO_NUM_NC;
+    bruceConfigPins.irRx = GPIO_NUM_NC;
     bruceConfigPins.rotation = 1;
     bruceConfigPins.uart_bus = {(gpio_num_t)12, (gpio_num_t)11}; // rx, tx
-    bruceConfigPins.gps_bus = {(gpio_num_t)4, (gpio_num_t)5};    // rx, tx (shares radio pins 4/5)
+    bruceConfigPins.gps_bus = {GPIO_NUM_NC, GPIO_NUM_NC};
     bruceConfigPins.badusb_bus = {GPIO_NUM_NC, GPIO_NUM_NC};
-   bruceConfigPins.SDCARD_bus = {
-        (gpio_num_t)6, (gpio_num_t)5, (gpio_num_t)4, (gpio_num_t)10
-    }; // sck,miso,mosi,cs (no microSD on this board)
+    bruceConfigPins.SDCARD_bus = {
+        GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC
+    };
     // Board's default/generic SPI bus (used by drivers without their own bus, e.g. RC522-SPI)
     bruceConfigPins.outer_bus = {(gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4};
     bruceConfigPins.PN532_bus = {(gpio_num_t)7, (gpio_num_t)1, (gpio_num_t)9, (gpio_num_t)4};
