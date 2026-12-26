@@ -353,6 +353,7 @@ if (mode == "tx") {
                 pinMode(bruceConfigPins.rfRx, INPUT);
             }
         }
+    }
     // no error
     return true;
 }
