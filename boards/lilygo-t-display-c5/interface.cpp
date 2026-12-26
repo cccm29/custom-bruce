@@ -166,6 +166,7 @@ void selectMuxChannel(uint8_t channel) {
     Wire.write(1 << channel); // channel 2 -> 0x04
     mux_last_status = Wire.endTransmission();
     if (mux_last_status != 0) {
+        wire_initialized = false;
         tripWireBackoff("MUX", 5000);
         return;
     }
@@ -190,10 +191,19 @@ static int32_t bme_t_fine = 0;
 static uint8_t bme_addr = BME280_ADDR;
 
 static bool bmeReadBytesAt(uint8_t addr, uint8_t reg, uint8_t *buf, uint8_t len) {
+    if (wireBackoffActive("BME280")) return false;
     Wire.beginTransmission(addr);
     Wire.write(reg);
-    if (Wire.endTransmission(false) != 0) return false;
-    if (Wire.requestFrom(addr, len) != len) return false;
+    if (Wire.endTransmission(false) != 0) {
+        wire_initialized = false;
+        tripWireBackoff("BME280", 5000);
+        return false;
+    }
+    if (Wire.requestFrom(addr, len) != len) {
+        wire_initialized = false;
+        tripWireBackoff("BME280", 5000);
+        return false;
+    }
     for (uint8_t i = 0; i < len; i++) buf[i] = Wire.read();
     return true;
 }
@@ -203,10 +213,16 @@ static bool bmeReadBytes(uint8_t reg, uint8_t *buf, uint8_t len) {
 }
 
 static bool bmeWriteReg(uint8_t reg, uint8_t val) {
-  Wire.beginTransmission(BME280_ADDR);
-  Wire.write(reg);
-  Wire.write(val);
-  return Wire.endTransmission() == 0;
+    if (wireBackoffActive("BME280")) return false;
+    Wire.beginTransmission(BME280_ADDR);
+    Wire.write(reg);
+    Wire.write(val);
+    if (Wire.endTransmission() != 0) {
+        wire_initialized = false;
+        tripWireBackoff("BME280", 5000);
+        return false;
+    }
+    return true;
 }
 
 static bool initBme280OnChannel2() {
