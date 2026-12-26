@@ -133,17 +133,44 @@ void initMax98357Audio() {
  
 #define MUX_ADDR 0x70
 static uint8_t mux_last_status = 255;
+static uint32_t wire_backoff_until = 0;
+static bool wire_bus_faulted = false;
 
+static bool wireBackoffActive(const char *tag) {
+    if (wire_backoff_until == 0) return false;
+    uint32_t now = millis();
+    if ((int32_t)(now - wire_backoff_until) < 0) return true;
+    wire_backoff_until = 0;
+    Serial.printf("[I2C] %s retrying after backoff\n", tag);
+    return false;
+}
+
+static void tripWireBackoff(const char *tag, uint32_t ms = 5000) {
+    wire_backoff_until = millis() + ms;
+    if (!wire_bus_faulted) {
+        wire_bus_faulted = true;
+        Serial.printf("[I2C] %s faulted -> backing off %lu ms\n", tag, (unsigned long)ms);
+    }
+}
 void selectMuxChannel(uint8_t channel) {
-  if (!wire_initialized) {
-    Wire.begin(2, 3);
-    Wire.setClock(100000);
-    wire_initialized = true;
-  }
-  Wire.beginTransmission(MUX_ADDR);
-  Wire.write(1 << channel); // channel 2 -> 0x04
-  mux_last_status = Wire.endTransmission();
-  Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
+    if (wireBackoffActive("MUX")) {
+        mux_last_status = 255;
+        return;
+    }
+    if (!wire_initialized) {
+        Wire.begin(2, 3);
+        Wire.setClock(100000);
+        wire_initialized = true;
+    }
+    Wire.beginTransmission(MUX_ADDR);
+    Wire.write(1 << channel); // channel 2 -> 0x04
+    mux_last_status = Wire.endTransmission();
+    if (mux_last_status != 0) {
+        tripWireBackoff("MUX", 5000);
+        return;
+    }
+    wire_bus_faulted = false;
+    Serial.printf("[MUX] 0x70 channel %u -> status %u\n", channel, mux_last_status);
 }
 #define BME280_ADDR 0x77
 
