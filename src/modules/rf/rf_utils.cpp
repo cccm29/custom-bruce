@@ -250,30 +250,36 @@ bool initRfModule(String mode, float frequency) {
             vTaskDelay(10 / portTICK_PERIOD_MS); // cap DC-DC needs a moment
         }
 #endif
-        SPIClass *ccSpi = acquireSPIBus(
-            bruceConfigPins.CC1101_bus.sck, bruceConfigPins.CC1101_bus.miso, bruceConfigPins.CC1101_bus.mosi
-        );
-        if (ccSpi) {
-            ELECHOUSE_cc1101.setBeginEndLogic(false);
-            initCC1101once(ccSpi);
-        } else {
-            // No hardware SPI controller left for these pins (or the display has no SPI bus at
-            // all): let the driver manage the default SPI object itself around each transaction.
-            ELECHOUSE_cc1101.setBeginEndLogic(true);
-            initCC1101once(NULL);
+gpio_num_t ccSck = bruceConfigPins.CC1101_bus.sck;
+        gpio_num_t ccMiso = bruceConfigPins.CC1101_bus.miso;
+        gpio_num_t ccMosi = bruceConfigPins.CC1101_bus.mosi;
+        gpio_num_t ccCs = bruceConfigPins.CC1101_bus.cs;
+        gpio_num_t ccGdo0 = bruceConfigPins.CC1101_bus.io0;
+
+        if (ccCs >= 0) {
+            pinMode(ccCs, OUTPUT);
+            digitalWrite(ccCs, HIGH);
+            delayMicroseconds(100);
         }
+
+        SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
+        ELECHOUSE_cc1101.setSPIinstance(ccSpi ? ccSpi : nullptr);
+        ELECHOUSE_cc1101.setSpiPin(ccSck, ccMiso, ccMosi, ccCs);
+        ELECHOUSE_cc1101.setGDO0(ccGdo0);
+        // Let the driver run its own SPI beginTransaction/endTransaction + CS strobe
+        ELECHOUSE_cc1101.setBeginEndLogic(true);
+
         Serial.printf("[CC1101] pins sck=%d miso=%d mosi=%d cs=%d gdo0=%d spi=%p\n",
-                      (int)bruceConfigPins.CC1101_bus.sck,
-                      (int)bruceConfigPins.CC1101_bus.miso,
-                      (int)bruceConfigPins.CC1101_bus.mosi,
-                      (int)bruceConfigPins.CC1101_bus.cs,
-                      (int)bruceConfigPins.CC1101_bus.io0,
-                      (void *)ccSpi);
+                      (int)ccSck, (int)ccMiso, (int)ccMosi, (int)ccCs, (int)ccGdo0, (void *)ccSpi);
+
         ELECHOUSE_cc1101.Init();
+        delay(2);
+
         uint8_t partnum = ELECHOUSE_cc1101.SpiReadStatus(0x30);
         uint8_t version = ELECHOUSE_cc1101.SpiReadStatus(0x31);
         Serial.printf("[CC1101] PARTNUM=0x%02X VERSION=0x%02X\n", partnum, version);
-        if (ELECHOUSE_cc1101.getCC1101()) { // Check the CC1101 Spi connection.
+
+        if (ELECHOUSE_cc1101.getCC1101()) {
             Serial.println("cc1101 Connection OK");
         } else {
             displayError("CC1101 not found");
