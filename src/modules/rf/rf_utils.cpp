@@ -262,7 +262,17 @@ bool initRfModule(String mode, float frequency) {
             ELECHOUSE_cc1101.setBeginEndLogic(true);
             initCC1101once(NULL);
         }
+        Serial.printf("[CC1101] pins sck=%d miso=%d mosi=%d cs=%d gdo0=%d spi=%p\n",
+                      (int)bruceConfigPins.CC1101_bus.sck,
+                      (int)bruceConfigPins.CC1101_bus.miso,
+                      (int)bruceConfigPins.CC1101_bus.mosi,
+                      (int)bruceConfigPins.CC1101_bus.cs,
+                      (int)bruceConfigPins.CC1101_bus.io0,
+                      (void *)ccSpi);
         ELECHOUSE_cc1101.Init();
+        uint8_t partnum = ELECHOUSE_cc1101.SpiReadStatus(0x30);
+        uint8_t version = ELECHOUSE_cc1101.SpiReadStatus(0x31);
+        Serial.printf("[CC1101] PARTNUM=0x%02X VERSION=0x%02X\n", partnum, version);
         if (ELECHOUSE_cc1101.getCC1101()) { // Check the CC1101 Spi connection.
             Serial.println("cc1101 Connection OK");
         } else {
