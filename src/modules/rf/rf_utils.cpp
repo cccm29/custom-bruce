@@ -250,71 +250,20 @@ bool initRfModule(String mode, float frequency) {
             vTaskDelay(10 / portTICK_PERIOD_MS); // cap DC-DC needs a moment
         }
 #endif
-gpio_num_t ccSck = bruceConfigPins.CC1101_bus.sck;
-        gpio_num_t ccMiso = bruceConfigPins.CC1101_bus.miso;
-        gpio_num_t ccMosi = bruceConfigPins.CC1101_bus.mosi;
-        gpio_num_t ccCs = bruceConfigPins.CC1101_bus.cs;
-        gpio_num_t ccGdo0 = bruceConfigPins.CC1101_bus.io0;
-
-        if (ccCs >= 0) {
-            pinMode(ccCs, OUTPUT);
-            digitalWrite(ccCs, HIGH);
-            delayMicroseconds(100);
-        }
-
-SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
-#if TFT_MOSI > 0
-        if (ccSpi && ccSpi != &tft.getSPIinstance()) {
-            ccSpi->begin((int8_t)ccSck, (int8_t)ccMiso, (int8_t)ccMosi, (int8_t)ccCs);
-        }
-#else
+        SPIClass *ccSpi = acquireSPIBus(
+            bruceConfigPins.CC1101_bus.sck, bruceConfigPins.CC1101_bus.miso, bruceConfigPins.CC1101_bus.mosi
+        );
         if (ccSpi) {
-            ccSpi->begin((int8_t)ccSck, (int8_t)ccMiso, (int8_t)ccMosi, (int8_t)ccCs);
-        }
-#endif
-        ELECHOUSE_cc1101.setSPIinstance(ccSpi ? ccSpi : nullptr);
-        ELECHOUSE_cc1101.setSpiPin(ccSck, ccMiso, ccMosi, ccCs);
-        ELECHOUSE_cc1101.setGDO0(ccGdo0);
-        // Prevent SmartRC from calling SPI.begin() on bus index 1 (invalid on ESP32-C5)
-        ELECHOUSE_cc1101.setBeginEndLogic(false);
-        Serial.printf("[CC1101] pins sck=%d miso=%d mosi=%d cs=%d gdo0=%d spi=%p\n",
-                      (int)ccSck, (int)ccMiso, (int)ccMosi, (int)ccCs, (int)ccGdo0, (void *)ccSpi);
-// --- Raw CC1101 SPI probe (bypasses SmartRC) ---
-        if (ccSpi) {
-            ccSpi->beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
-            digitalWrite(ccCs, LOW);
-            delayMicroseconds(5);
-            digitalWrite(ccCs, HIGH);
-            delayMicroseconds(40);
-            digitalWrite(ccCs, LOW);
-            ccSpi->transfer(0x30); // SRES reset strobe
-            delayMicroseconds(50);
-            digitalWrite(ccCs, HIGH);
-            delay(5);
-
-            digitalWrite(ccCs, LOW);
-            delayMicroseconds(5);
-            ccSpi->transfer(0x30 | 0xC0); // PARTNUM burst read
-            uint8_t rawPart = ccSpi->transfer(0x00);
-            digitalWrite(ccCs, HIGH);
-
-            digitalWrite(ccCs, LOW);
-            delayMicroseconds(5);
-            ccSpi->transfer(0x31 | 0xC0); // VERSION burst read
-            uint8_t rawVer = ccSpi->transfer(0x00);
-            digitalWrite(ccCs, HIGH);
-            ccSpi->endTransaction();
-
-            Serial.printf("[CC1101 RAW] PARTNUM=0x%02X VERSION=0x%02X\n", rawPart, rawVer);
+            ELECHOUSE_cc1101.setBeginEndLogic(false);
+            initCC1101once(ccSpi);
+        } else {
+            // No hardware SPI controller left for these pins (or the display has no SPI bus at
+            // all): let the driver manage the default SPI object itself around each transaction.
+            ELECHOUSE_cc1101.setBeginEndLogic(true);
+            initCC1101once(NULL);
         }
         ELECHOUSE_cc1101.Init();
-        delay(2);
-
-        uint8_t partnum = ELECHOUSE_cc1101.SpiReadStatus(0x30);
-        uint8_t version = ELECHOUSE_cc1101.SpiReadStatus(0x31);
-        Serial.printf("[CC1101] PARTNUM=0x%02X VERSION=0x%02X\n", partnum, version);
-
-        if (ELECHOUSE_cc1101.getCC1101()) {
+        if (ELECHOUSE_cc1101.getCC1101()) { // Check the CC1101 Spi connection.
             Serial.println("cc1101 Connection OK");
         } else {
             displayError("CC1101 not found");
@@ -388,21 +337,19 @@ SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
             // return false;
         }
 
-if (mode == "tx") {
+        if (mode == "tx") {
             gsetRfTxPin(false);
-            if (bruceConfigPins.rfTx >= 0 && bruceConfigPins.rfTx != 2 && bruceConfigPins.rfTx != 3) {
-                if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfTx)) sdcardSPI.end();
-                gpio_reset_pin((gpio_num_t)bruceConfigPins.rfTx);
-                pinMode(bruceConfigPins.rfTx, OUTPUT);
-                digitalWrite(bruceConfigPins.rfTx, LOW);
-            }
-        } else if (mode == "rx") { // Rx Mode
+            if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfTx)) sdcardSPI.end();
+            gpio_reset_pin((gpio_num_t)bruceConfigPins.rfTx);
+            pinMode(bruceConfigPins.rfTx, OUTPUT);
+            digitalWrite(bruceConfigPins.rfTx, LOW);
+
+        } else if (mode == "rx") {
+            // Rx Mode
             gsetRfRxPin(false);
-            if (bruceConfigPins.rfRx >= 0 && bruceConfigPins.rfRx != 2 && bruceConfigPins.rfRx != 3) {
-                if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfRx)) sdcardSPI.end();
-                gpio_reset_pin((gpio_num_t)bruceConfigPins.rfRx);
-                pinMode(bruceConfigPins.rfRx, INPUT);
-            }
+            if (bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.rfRx)) sdcardSPI.end();
+            gpio_reset_pin((gpio_num_t)bruceConfigPins.rfRx);
+            pinMode(bruceConfigPins.rfRx, INPUT);
         }
     }
     // no error
@@ -415,19 +362,11 @@ void deinitRfModule() {
             ELECHOUSE_cc1101.setSidle();
             cc1101_spi_ready = false;
         }
-        if (bruceConfigPins.CC1101_bus.io0 >= 0) {
-            digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
-        }
-        if (bruceConfigPins.CC1101_bus.cs >= 0) {
-            digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
-        }
-        if (bruceConfigPins.sys_i2c.sda >= 0 && bruceConfigPins.sys_i2c.scl >= 0) {
-            ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
-            ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
-        }
-} else if (bruceConfigPins.rfTx >= 0 && bruceConfigPins.rfTx != 2 && bruceConfigPins.rfTx != 3) {
-        digitalWrite(bruceConfigPins.rfTx, LED_OFF);
-    }
+        digitalWrite(bruceConfigPins.CC1101_bus.io0, LOW);
+        digitalWrite(bruceConfigPins.CC1101_bus.cs, HIGH);
+        ioExpander.turnPinOnOff(IO_EXP_CC_RX, LOW);
+        ioExpander.turnPinOnOff(IO_EXP_CC_TX, LOW);
+    } else digitalWrite(bruceConfigPins.rfTx, LED_OFF);
 }
 
 void initCC1101once(SPIClass *SSPI) {
