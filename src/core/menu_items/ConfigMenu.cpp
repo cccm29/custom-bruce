@@ -244,10 +244,7 @@ void ConfigMenu::powerMenu() {
         std::vector<Option> localOptions = {
 {"Deep Sleep", []() {
                 turnOffDisplay();
-#if defined(SOC_RTCIO_HOLD_SUPPORTED)
-                gpio_hold_en((gpio_num_t)25);
-                gpio_deep_sleep_hold_en();
-#endif
+
                 goToDeepSleep();
             }                                      },
             {"Sleep",      setSleepMode           },
