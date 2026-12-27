@@ -607,18 +607,19 @@ SPIClass *acquireSPIBus(gpio_num_t sck, gpio_num_t miso, gpio_num_t mosi) {
     if (sck == GPIO_NUM_NC || miso == GPIO_NUM_NC || mosi == GPIO_NUM_NC) return nullptr;
 
 #if TFT_MOSI > 0
-    // Same physical wiring as the display: it already owns a hardware controller, so reuse it
-    // instead of trying to claim a second one on the same pins.
-    if (mosi == (gpio_num_t)TFT_MOSI) return &tft.getSPIinstance();
+    // Only reuse the display's SPI bus if MISO isn't a separate radio pin (e.g. CC1101 on GPIO 1).
+    if (mosi == (gpio_num_t)TFT_MOSI && miso == GPIO_NUM_NC) {
+        return &tft.getSPIinstance();
+    }
 #endif
 
-    // Same physical wiring as the SD card: it is mounted for the whole program lifetime, so its
-    // bus is already up and must not be reconfigured.
-    if (bruceConfigPins.SDCARD_bus.mosi != GPIO_NUM_NC && mosi == bruceConfigPins.SDCARD_bus.mosi) {
+    // Same physical wiring as the SD card: require both MOSI and MISO so unrelated radios aren't hijacked.
+    if (bruceConfigPins.SDCARD_bus.mosi != GPIO_NUM_NC &&
+        mosi == bruceConfigPins.SDCARD_bus.mosi &&
+        miso == bruceConfigPins.SDCARD_bus.miso) {
         return &sdcardSPI;
     }
 
-    // Neither the display nor the SD card own these pins: fall back to the one remaining hardware
-    // SPI controller, shared across every other peripheral one owner at a time.
+    // Neither the display nor the SD card own these pins: fall back to the shared auxiliary SPI bus.
     return acquireSharedSPI(sck, miso, mosi);
 }
