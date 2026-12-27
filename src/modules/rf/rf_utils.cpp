@@ -263,9 +263,15 @@ gpio_num_t ccSck = bruceConfigPins.CC1101_bus.sck;
         }
 
 SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
+#if TFT_MOSI > 0
+        if (ccSpi && ccSpi != &tft.getSPIinstance()) {
+            ccSpi->begin((int8_t)ccSck, (int8_t)ccMiso, (int8_t)ccMosi, (int8_t)ccCs);
+        }
+#else
         if (ccSpi) {
             ccSpi->begin((int8_t)ccSck, (int8_t)ccMiso, (int8_t)ccMosi, (int8_t)ccCs);
         }
+#endif
         ELECHOUSE_cc1101.setSPIinstance(ccSpi ? ccSpi : nullptr);
         ELECHOUSE_cc1101.setSpiPin(ccSck, ccMiso, ccMosi, ccCs);
         ELECHOUSE_cc1101.setGDO0(ccGdo0);
