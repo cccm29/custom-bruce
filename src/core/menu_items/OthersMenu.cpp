@@ -10,6 +10,7 @@
 #include "modules/others/qrcode_menu.h"
 #include "modules/others/tururururu.h"
 #include "modules/others/u2f.h"
+#include "modules/others/radar_app.h"
 // Removed: #include "modules/others/timer.h"
 extern bool readBme280(float &tempC, float &humPct, float &pressHpa);
 extern bool si5351_ready;
@@ -17,6 +18,48 @@ extern bool si5351_clk0_enabled;
 extern uint32_t si5351_clk0_hz;
 extern void setSi5351Clk0(uint32_t freqHz, bool enable);
 extern void playMax98357TestTone();
+static void radarApp() {
+    RadarApp::begin(RADAR_OUT_PIN, RADAR_RX_PIN, RADAR_TX_PIN, 256000);
+    unsigned long lastDrawMs = 0;
+
+    while (true) {
+        if (check(EscPress) || check(SelPress)) {
+            break;
+        }
+        RadarApp::poll();
+
+        unsigned long now = millis();
+        if (lastDrawMs == 0 || (now - lastDrawMs >= 250)) {
+            lastDrawMs = now;
+            const auto& st = RadarApp::tracker.status();
+            tft.fillScreen(TFT_BLACK);
+            tft.fillRect(0, 0, 320, 26, TFT_DARKCYAN);
+            tft.setTextColor(TFT_WHITE, TFT_DARKCYAN);
+            tft.setTextSize(2);
+            tft.setCursor(8, 5);
+            tft.print("RADAR TRACKER");
+
+            tft.setTextSize(2);
+            tft.setCursor(10, 42);
+            tft.setTextColor(st.motion ? TFT_GREEN : TFT_YELLOW, TFT_BLACK);
+            tft.printf("OUT: %s", st.motion ? "ACTIVE" : "IDLE");
+
+            tft.setTextColor(TFT_CYAN, TFT_BLACK);
+            tft.setCursor(10, 76);
+            tft.printf("UART Bytes: %u", (unsigned)st.uartBytes);
+
+            tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+            tft.setCursor(10, 108);
+            tft.printf("Last Byte: 0x%02X", st.lastByte);
+
+            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+            tft.setTextSize(1);
+            tft.setCursor(10, 152);
+            tft.print("Press Back / Select to exit");
+        }
+        delay(20);
+    }
+}
 static void bme280EnvApp() {
     tft.fillScreen(TFT_BLACK);
     unsigned long lastReadMs = 0;
@@ -156,6 +199,7 @@ void OthersMenu::optionsMenu() {
         {"Megalodon",    shark_setup                  },
         {"BME280 Env",   bme280EnvApp                 },
         {"Si5351A Clock", si5351ClockApp              },
+        {"Radar Tracker", radarApp                     },
         {"Amp Test Tone",   []() { playMax98357TestTone(); } },
 #if defined(HAS_MICROPHONE)
         {"Microphone",   [this]() { micMenu(); }      }, //@deveclipse
