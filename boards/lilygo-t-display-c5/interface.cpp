@@ -504,9 +504,8 @@ void _setBrightness(uint8_t brightval) {
 ** BTN_A (0)  -> Prev (click) / Esc (double click or hold)
 **********************************************************************/
 static void enterIo00DeepSleep() {
-    pinMode(TFT_BL, OUTPUT);
-    digitalWrite(TFT_BL, LOW);
     _setBrightness(0);
+    pinMode(TFT_BL, INPUT_PULLDOWN);
     Serial.println("[PWR] IO00 held 3s -> entering deep sleep");
     Serial.flush();
     delay(20);
@@ -614,9 +613,8 @@ void printMuxBootStatus() {
 }
 
 void powerOff() {
-    pinMode(TFT_BL, OUTPUT);
-    digitalWrite(TFT_BL, LOW);
     _setBrightness(0);
+    pinMode(TFT_BL, INPUT_PULLDOWN);
     Serial.println("[PWR] powerOff -> entering deep sleep");
     Serial.flush();
     delay(20);
