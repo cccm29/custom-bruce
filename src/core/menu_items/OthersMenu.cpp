@@ -21,27 +21,29 @@ extern void playMax98357TestTone();
 static void radarApp() {
     RadarApp::begin(RADAR_OUT_PIN, RADAR_RX_PIN, RADAR_TX_PIN, 256000);
 
-    const int sw = 180;
-    const int sh = 156;
-    const int cx = sw / 2;
-    const int cy = sh / 2;
-    const int maxR = 72;
-
-    TFT_eSprite scope(&tft);
-    scope.setColorDepth(16);
-    bool hasSprite = (scope.createSprite(sw, sh) != nullptr);
-
+    const int cx = 96;
+    const int cy = 88;
+    const int maxR = 68;
     const uint16_t bgCol    = 0x00A0;
     const uint16_t ringCol  = 0x0320;
     const uint16_t sweepCol = 0x07E0;
 
+    float prevAngleDeg = -90.0f;
     float angleDeg = -90.0f;
-    unsigned long lastFrameMs = 0;
-    unsigned long lastHudMs = 0;
+    int prevBx = 0, prevBy = 0, prevBr = 0;
+    bool prevBlipDrawn = false;
     bool prevMotion = false;
     int blipPulse = 0;
+    unsigned long lastFrameMs = 0;
+    unsigned long lastHudMs = 0;
 
     tft.fillScreen(TFT_BLACK);
+    tft.fillCircle(cx, cy, maxR, bgCol);
+    tft.drawCircle(cx, cy, maxR, ringCol);
+    tft.drawCircle(cx, cy, (maxR * 2) / 3, ringCol);
+    tft.drawCircle(cx, cy, maxR / 3, ringCol);
+    tft.drawFastHLine(cx - maxR, cy, maxR * 2, ringCol);
+    tft.drawFastVLine(cx, cy - maxR, maxR * 2, ringCol);
 
     while (true) {
         if (check(EscPress) || check(SelPress)) break;
@@ -52,43 +54,75 @@ static void radarApp() {
         if (st.motion && !prevMotion) blipPulse = 14;
         prevMotion = st.motion;
 
-        if (now - lastFrameMs >= 33) { // ~30 FPS
+        if (now - lastFrameMs >= 40) {
             lastFrameMs = now;
+
+            // Erase old sweep fan & old blip only (no full-circle wipe)
+            for (int t = 6; t >= 0; t--) {
+                float oldRad = (prevAngleDeg - t * 6.0f) * 0.0174533f;
+                int ox = cx + (int)(cosf(oldRad) * maxR);
+                int oy = cy + (int)(sinf(oldRad) * maxR);
+                tft.drawLine(cx, cy, ox, oy, bgCol);
+            }
+            if (prevBlipDrawn) {
+                tft.fillCircle(prevBx, prevBy, prevBr + 4, bgCol);
+                prevBlipDrawn = false;
+            }
+
+            // Restore static rings & crosshairs crossed by the erase
+            tft.drawCircle(cx, cy, maxR, ringCol);
+            tft.drawCircle(cx, cy, (maxR * 2) / 3, ringCol);
+            tft.drawCircle(cx, cy, maxR / 3, ringCol);
+            tft.drawFastHLine(cx - maxR, cy, maxR * 2, ringCol);
+            tft.drawFastVLine(cx, cy - maxR, maxR * 2, ringCol);
+
             angleDeg += 5.0f;
             if (angleDeg >= 270.0f) angleDeg -= 360.0f;
 
-            if (hasSprite) {
-                scope.fillSprite(TFT_BLACK);
-                scope.fillCircle(cx, cy, maxR, bgCol);
-                scope.drawCircle(cx, cy, maxR, ringCol);
-                scope.drawCircle(cx, cy, (maxR * 2) / 3, ringCol);
-                scope.drawCircle(cx, cy, maxR / 3, ringCol);
-                scope.drawFastHLine(cx - maxR, cy, maxR * 2, ringCol);
-                scope.drawFastVLine(cx, cy - maxR, maxR * 2, ringCol);
-
-                for (int t = 6; t >= 1; t--) {
-                    float rad = (angleDeg - t * 6.0f) * 0.0174533f;
-                    uint16_t col = (t <= 2) ? sweepCol : ringCol;
-                    scope.drawLine(cx, cy, cx + (int)(cosf(rad) * maxR),
-                                   cy + (int)(sinf(rad) * maxR), col);
-                }
-
-                float radNow = angleDeg * 0.0174533f;
-                scope.drawLine(cx, cy, cx + (int)(cosf(radNow) * maxR),
-                               cy + (int)(sinf(radNow) * maxR), TFT_WHITE);
-
-                if (st.motion || blipPulse > 0) {
-                    int bx = cx + 22;
-                    int by = cy - 18;
-                    int br = (blipPulse > 7) ? 6 : 4;
-                    scope.fillCircle(bx, by, br, TFT_RED);
-                    scope.drawCircle(bx, by, br + 3, TFT_ORANGE);
-                    if (blipPulse > 0) blipPulse--;
-                }
-
-                scope.pushSprite(12, 14);
+            // Draw fading phosphor trail + bright sweep
+            for (int t = 6; t >= 1; t--) {
+                float rad = (angleDeg - t * 6.0f) * 0.0174533f;
+                uint16_t col = (t <= 2) ? sweepCol : ringCol;
+                tft.drawLine(cx, cy, cx + (int)(cosf(rad) * maxR),
+                             cy + (int)(sinf(rad) * maxR), col);
             }
+            float radNow = angleDeg * 0.0174533f;
+            tft.drawLine(cx, cy, cx + (int)(cosf(radNow) * maxR),
+                         cy + (int)(sinf(radNow) * maxR), TFT_WHITE);
+
+            if (st.motion || blipPulse > 0) {
+                prevBx = cx + 22;
+                prevBy = cy - 18;
+                prevBr = (blipPulse > 7) ? 6 : 4;
+                tft.fillCircle(prevBx, prevBy, prevBr, TFT_RED);
+                tft.drawCircle(prevBx, prevBy, prevBr + 3, TFT_ORANGE);
+                prevBlipDrawn = true;
+                if (blipPulse > 0) blipPulse--;
+            }
+
+            prevAngleDeg = angleDeg;
         }
+
+        if (now - lastHudMs >= 250) {
+            lastHudMs = now;
+            tft.fillRect(180, 24, 138, 120, TFT_BLACK);
+            tft.setTextSize(1);
+            tft.setTextColor(sweepCol, TFT_BLACK);
+            tft.setCursor(184, 28);
+            tft.println(st.motion ? "CONTACT" : "SCANNING");
+            tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+            tft.setCursor(184, 48);
+            tft.printf("RX:%u", (unsigned)st.uartBytes);
+            tft.setCursor(184, 66);
+            tft.printf("OUT:%d", st.motion ? 1 : 0);
+            tft.setCursor(184, 132);
+            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+            tft.print("[ESC/SEL EXIT]");
+        }
+
+        delay(5);
+    }
+}
 
         if (now - lastHudMs >= 250) {
             lastHudMs = now;
