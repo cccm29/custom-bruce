@@ -504,6 +504,8 @@ void _setBrightness(uint8_t brightval) {
 ** BTN_A (0)  -> Prev (click) / Esc (double click or hold)
 **********************************************************************/
 static void enterIo00DeepSleep() {
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);
     _setBrightness(0);
     Serial.println("[PWR] IO00 held 3s -> entering deep sleep");
     Serial.flush();
@@ -611,7 +613,15 @@ void printMuxBootStatus() {
     initSi5351OnChannel3();
 }
 
-void powerOff() {}
+void powerOff() {
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);
+    _setBrightness(0);
+    Serial.println("[PWR] powerOff -> entering deep sleep");
+    Serial.flush();
+    delay(20);
+    esp_deep_sleep_start();
+}
 
 void checkReboot() {
     static bool muxBootPrinted = false;
