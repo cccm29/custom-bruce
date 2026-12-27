@@ -123,29 +123,6 @@ static void radarApp() {
         delay(5);
     }
 }
-
-        if (now - lastHudMs >= 250) {
-            lastHudMs = now;
-            tft.fillRect(200, 24, 118, 120, TFT_BLACK);
-            tft.setTextSize(1);
-            tft.setTextColor(sweepCol, TFT_BLACK);
-            tft.setCursor(204, 28);
-            tft.println(st.motion ? "CONTACT" : "SCANNING");
-            tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-            tft.setCursor(204, 48);
-            tft.printf("RX:%u", (unsigned)st.uartBytes);
-            tft.setCursor(204, 66);
-            tft.printf("OUT:%d", st.motion ? 1 : 0);
-            tft.setCursor(204, 132);
-            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-            tft.print("[ESC/SEL EXIT]");
-        }
-
-        delay(5);
-    }
-
-    if (hasSprite) scope.deleteSprite();
-}
 static void bme280EnvApp() {
     tft.fillScreen(TFT_BLACK);
     unsigned long lastReadMs = 0;
