@@ -1,6 +1,7 @@
 #include "ConfigMenu.h"
 #include "../mykeyboard.h"
 #include "core/display.h"
+#include "driver/gpio.h"
 #include "core/i2c_finder.h"
 #include "core/main_menu.h"
 #include "core/settings.h"
