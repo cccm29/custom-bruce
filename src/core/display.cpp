@@ -137,13 +137,25 @@ void setTftDisplay(int x, int y, uint16_t fc, int size, uint16_t bg) {
     tft.setTextColor(fc, bg);
 }
 
-void turnOffDisplay() { setBrightness(0, false); }
+void turnOffDisplay() {
+    setBrightness(0, false);
+    tft.fillScreen(TFT_BLACK);
+    panelSleep(true);
+#if defined(TFT_BL)
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);
+#else
+    pinMode(25, OUTPUT);
+    digitalWrite(25, LOW);
+#endif
+}
 
 bool wakeUpScreen() {
     previousMillis = millis();
     if (isScreenOff) {
         isScreenOff = false;
         dimmer = false;
+        panelSleep(false);
         getBrightness();
         vTaskDelay(pdMS_TO_TICKS(200));
         return true;
