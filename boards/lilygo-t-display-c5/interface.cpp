@@ -505,7 +505,11 @@ void _setBrightness(uint8_t brightval) {
 **********************************************************************/
 static void enterIo00DeepSleep() {
     _setBrightness(0);
-    pinMode(TFT_BL, INPUT_PULLDOWN);
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);
+#if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
+    rtc_gpio_hold_en((gpio_num_t)TFT_BL);
+#endif
     Serial.println("[PWR] IO00 held 3s -> entering deep sleep");
     Serial.flush();
     delay(20);
@@ -614,7 +618,11 @@ void printMuxBootStatus() {
 
 void powerOff() {
     _setBrightness(0);
-    pinMode(TFT_BL, INPUT_PULLDOWN);
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);
+#if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
+    rtc_gpio_hold_en((gpio_num_t)TFT_BL);
+#endif
     Serial.println("[PWR] powerOff -> entering deep sleep");
     Serial.flush();
     delay(20);
