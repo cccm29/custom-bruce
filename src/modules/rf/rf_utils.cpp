@@ -276,7 +276,17 @@ SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
 
         ELECHOUSE_cc1101.Init();
         delay(2);
-
+uint8_t rawVer = 0x00;
+        uint8_t rawStatus = 0x00;
+        if (ccSpi && ccCs >= 0) {
+            ccSpi->beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+            digitalWrite(ccCs, LOW);
+            rawStatus = ccSpi->transfer(0xF1); // Read status reg 0x31 (VERSION)
+            rawVer = ccSpi->transfer(0x00);
+            digitalWrite(ccCs, HIGH);
+            ccSpi->endTransaction();
+        }
+        Serial.printf("[CC1101] raw_status=0x%02X raw_ver=0x%02X\n", rawStatus, rawVer);
         uint8_t partnum = ELECHOUSE_cc1101.SpiReadStatus(0x30);
         uint8_t version = ELECHOUSE_cc1101.SpiReadStatus(0x31);
         Serial.printf("[CC1101] PARTNUM=0x%02X VERSION=0x%02X\n", partnum, version);
