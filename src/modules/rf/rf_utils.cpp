@@ -279,7 +279,34 @@ SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
         ELECHOUSE_cc1101.setBeginEndLogic(false);
         Serial.printf("[CC1101] pins sck=%d miso=%d mosi=%d cs=%d gdo0=%d spi=%p\n",
                       (int)ccSck, (int)ccMiso, (int)ccMosi, (int)ccCs, (int)ccGdo0, (void *)ccSpi);
+// --- Raw CC1101 SPI probe (bypasses SmartRC) ---
+        if (ccSpi) {
+            ccSpi->beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+            digitalWrite(ccCs, LOW);
+            delayMicroseconds(5);
+            digitalWrite(ccCs, HIGH);
+            delayMicroseconds(40);
+            digitalWrite(ccCs, LOW);
+            ccSpi->transfer(0x30); // SRES reset strobe
+            delayMicroseconds(50);
+            digitalWrite(ccCs, HIGH);
+            delay(5);
 
+            digitalWrite(ccCs, LOW);
+            delayMicroseconds(5);
+            ccSpi->transfer(0x30 | 0xC0); // PARTNUM burst read
+            uint8_t rawPart = ccSpi->transfer(0x00);
+            digitalWrite(ccCs, HIGH);
+
+            digitalWrite(ccCs, LOW);
+            delayMicroseconds(5);
+            ccSpi->transfer(0x31 | 0xC0); // VERSION burst read
+            uint8_t rawVer = ccSpi->transfer(0x00);
+            digitalWrite(ccCs, HIGH);
+            ccSpi->endTransaction();
+
+            Serial.printf("[CC1101 RAW] PARTNUM=0x%02X VERSION=0x%02X\n", rawPart, rawVer);
+        }
         ELECHOUSE_cc1101.Init();
         delay(2);
 
