@@ -586,40 +586,44 @@ static gpio_num_t sharedSpiMiso = GPIO_NUM_NC;
 static gpio_num_t sharedSpiMosi = GPIO_NUM_NC;
 
 static SPIClass *acquireSharedSPI(gpio_num_t sck, gpio_num_t miso, gpio_num_t mosi) {
+    (void)sck;
+    (void)miso;
+    (void)mosi;
+#if defined(CONFIG_IDF_TARGET_ESP32C5)
+#if TFT_MOSI > 0
+    return &tft.getSPIinstance();
+#else
+    return nullptr;
+#endif
+#else
     if (sharedSpiSck != sck || sharedSpiMiso != miso || sharedSpiMosi != mosi) {
         if (sharedSpiSck != GPIO_NUM_NC) AUX_SPI.end();
         if (AUX_SPI.begin((int8_t)sck, (int8_t)miso, (int8_t)mosi)) {
-            // StickCPluses share SCK pins with SDCard, but not MISO and MOSI
-            // AUX_SPI must be restarted every time we use it with every module in legacy mode
-            // so if it doesn't conflict, save the variables to no reset the bus (T-HMI touch)
             if (!bruceConfigPins.SDCARD_bus.checkConflict(sck)) {
                 sharedSpiMiso = miso;
                 sharedSpiMosi = mosi;
             }
-            // save only `sharedSpiSck` to force `AUX_SPI.end();`
             sharedSpiSck = sck;
         } else return nullptr;
     }
     return &AUX_SPI;
+#endif
 }
 
 SPIClass *acquireSPIBus(gpio_num_t sck, gpio_num_t miso, gpio_num_t mosi) {
     if (sck == GPIO_NUM_NC || miso == GPIO_NUM_NC || mosi == GPIO_NUM_NC) return nullptr;
 
 #if TFT_MOSI > 0
-    // Only reuse the display's SPI bus if MISO isn't a separate radio pin (e.g. CC1101 on GPIO 1).
-    if (mosi == (gpio_num_t)TFT_MOSI && miso == GPIO_NUM_NC) {
+    if (mosi == (gpio_num_t)TFT_MOSI && sck == (gpio_num_t)TFT_SCLK) {
         return &tft.getSPIinstance();
     }
 #endif
 
-    // Same physical wiring as the SD card: require both MOSI and MISO so unrelated radios aren't hijacked.
     if (bruceConfigPins.SDCARD_bus.mosi != GPIO_NUM_NC &&
         mosi == bruceConfigPins.SDCARD_bus.mosi &&
         miso == bruceConfigPins.SDCARD_bus.miso) {
         return &sdcardSPI;
     }
 
-    // Neither the display nor the SD card own these pins: fall back to the shared auxiliary SPI bus.
     return acquireSharedSPI(sck, miso, mosi);
 }
