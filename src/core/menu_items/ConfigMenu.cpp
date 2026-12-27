@@ -241,7 +241,12 @@ void ConfigMenu::advancedMenu() {
 void ConfigMenu::powerMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"Deep Sleep", goToDeepSleep          },
+{"Deep Sleep", []() {
+    turnOffDisplay();
+    gpio_hold_en((gpio_num_t)25);
+    gpio_deep_sleep_hold_en();
+    goToDeepSleep();
+}},
             {"Sleep",      setSleepMode           },
             {"Restart",    []() { ESP.restart(); }},
             {"Power Off",
