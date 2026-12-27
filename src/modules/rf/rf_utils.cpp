@@ -276,17 +276,37 @@ SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
 
         ELECHOUSE_cc1101.Init();
         delay(2);
-uint8_t rawVer = 0x00;
-        uint8_t rawStatus = 0x00;
-        if (ccSpi && ccCs >= 0) {
-            ccSpi->beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
-            digitalWrite(ccCs, LOW);
-            rawStatus = ccSpi->transfer(0xF1); // Read status reg 0x31 (VERSION)
-            rawVer = ccSpi->transfer(0x00);
+// Bit-bang SPI read of CC1101 VERSION (0xF1) bypassing AUX_SPI / SmartRC
+        auto bbTransfer = [&](uint8_t tx) -> uint8_t {
+            uint8_t rx = 0;
+            for (int i = 7; i >= 0; --i) {
+                digitalWrite(ccMosi, (tx >> i) & 1);
+                delayMicroseconds(2);
+                digitalWrite(ccSck, HIGH);
+                delayMicroseconds(2);
+                rx = (rx << 1) | (digitalRead(ccMiso) & 1);
+                digitalWrite(ccSck, LOW);
+                delayMicroseconds(2);
+            }
+            return rx;
+        };
+
+        uint8_t bbStatus = 0x00, bbVer = 0x00;
+        if (ccCs >= 0 && ccSck >= 0 && ccMosi >= 0 && ccMiso >= 0) {
+            pinMode(ccCs, OUTPUT);
+            pinMode(ccSck, OUTPUT);
+            pinMode(ccMosi, OUTPUT);
+            pinMode(ccMiso, INPUT);
+            digitalWrite(ccSck, LOW);
             digitalWrite(ccCs, HIGH);
-            ccSpi->endTransaction();
+            delayMicroseconds(20);
+            digitalWrite(ccCs, LOW);
+            delayMicroseconds(20);
+            bbStatus = bbTransfer(0xF1);
+            bbVer = bbTransfer(0x00);
+            digitalWrite(ccCs, HIGH);
         }
-        Serial.printf("[CC1101] raw_status=0x%02X raw_ver=0x%02X\n", rawStatus, rawVer);
+        Serial.printf("[CC1101] bb_status=0x%02X bb_ver=0x%02X\n", bbStatus, bbVer);
         uint8_t partnum = ELECHOUSE_cc1101.SpiReadStatus(0x30);
         uint8_t version = ELECHOUSE_cc1101.SpiReadStatus(0x31);
         Serial.printf("[CC1101] PARTNUM=0x%02X VERSION=0x%02X\n", partnum, version);
