@@ -262,13 +262,15 @@ gpio_num_t ccSck = bruceConfigPins.CC1101_bus.sck;
             delayMicroseconds(100);
         }
 
-        SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
+SPIClass *ccSpi = acquireSPIBus(ccSck, ccMiso, ccMosi);
+        if (ccSpi) {
+            ccSpi->begin((int8_t)ccSck, (int8_t)ccMiso, (int8_t)ccMosi, (int8_t)ccCs);
+        }
         ELECHOUSE_cc1101.setSPIinstance(ccSpi ? ccSpi : nullptr);
         ELECHOUSE_cc1101.setSpiPin(ccSck, ccMiso, ccMosi, ccCs);
         ELECHOUSE_cc1101.setGDO0(ccGdo0);
-        // Let the driver run its own SPI beginTransaction/endTransaction + CS strobe
-        ELECHOUSE_cc1101.setBeginEndLogic(true);
-
+        // Prevent SmartRC from calling SPI.begin() on bus index 1 (invalid on ESP32-C5)
+        ELECHOUSE_cc1101.setBeginEndLogic(false);
         Serial.printf("[CC1101] pins sck=%d miso=%d mosi=%d cs=%d gdo0=%d spi=%p\n",
                       (int)ccSck, (int)ccMiso, (int)ccMosi, (int)ccCs, (int)ccGdo0, (void *)ccSpi);
 
