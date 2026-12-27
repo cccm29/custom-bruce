@@ -20,45 +20,97 @@ extern void setSi5351Clk0(uint32_t freqHz, bool enable);
 extern void playMax98357TestTone();
 static void radarApp() {
     RadarApp::begin(RADAR_OUT_PIN, RADAR_RX_PIN, RADAR_TX_PIN, 256000);
-    unsigned long lastDrawMs = 0;
+
+    const int sw = 180;
+    const int sh = 156;
+    const int cx = sw / 2;
+    const int cy = sh / 2;
+    const int maxR = 72;
+
+    TFT_eSprite scope(&tft);
+    scope.setColorDepth(16);
+    bool hasSprite = (scope.createSprite(sw, sh) != nullptr);
+
+    const uint16_t bgCol    = 0x00A0;
+    const uint16_t ringCol  = 0x0320;
+    const uint16_t sweepCol = 0x07E0;
+
+    float angleDeg = -90.0f;
+    unsigned long lastFrameMs = 0;
+    unsigned long lastHudMs = 0;
+    bool prevMotion = false;
+    int blipPulse = 0;
+
+    tft.fillScreen(TFT_BLACK);
 
     while (true) {
-        if (check(EscPress) || check(SelPress)) {
-            break;
-        }
+        if (check(EscPress) || check(SelPress)) break;
         RadarApp::poll();
 
+        const auto& st = RadarApp::tracker.status();
         unsigned long now = millis();
-        if (lastDrawMs == 0 || (now - lastDrawMs >= 250)) {
-            lastDrawMs = now;
-            const auto& st = RadarApp::tracker.status();
-            tft.fillScreen(TFT_BLACK);
-            tft.fillRect(0, 0, 320, 26, TFT_DARKCYAN);
-            tft.setTextColor(TFT_WHITE, TFT_DARKCYAN);
-            tft.setTextSize(2);
-            tft.setCursor(8, 5);
-            tft.print("RADAR TRACKER");
+        if (st.motion && !prevMotion) blipPulse = 14;
+        prevMotion = st.motion;
 
-            tft.setTextSize(2);
-            tft.setCursor(10, 42);
-            tft.setTextColor(st.motion ? TFT_GREEN : TFT_YELLOW, TFT_BLACK);
-            tft.printf("OUT: %s", st.motion ? "ACTIVE" : "IDLE");
+        if (now - lastFrameMs >= 33) { // ~30 FPS
+            lastFrameMs = now;
+            angleDeg += 5.0f;
+            if (angleDeg >= 270.0f) angleDeg -= 360.0f;
 
-            tft.setTextColor(TFT_CYAN, TFT_BLACK);
-            tft.setCursor(10, 76);
-            tft.printf("UART Bytes: %u", (unsigned)st.uartBytes);
+            if (hasSprite) {
+                scope.fillSprite(TFT_BLACK);
+                scope.fillCircle(cx, cy, maxR, bgCol);
+                scope.drawCircle(cx, cy, maxR, ringCol);
+                scope.drawCircle(cx, cy, (maxR * 2) / 3, ringCol);
+                scope.drawCircle(cx, cy, maxR / 3, ringCol);
+                scope.drawFastHLine(cx - maxR, cy, maxR * 2, ringCol);
+                scope.drawFastVLine(cx, cy - maxR, maxR * 2, ringCol);
 
-            tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-            tft.setCursor(10, 108);
-            tft.printf("Last Byte: 0x%02X", st.lastByte);
+                for (int t = 6; t >= 1; t--) {
+                    float rad = (angleDeg - t * 6.0f) * 0.0174533f;
+                    uint16_t col = (t <= 2) ? sweepCol : ringCol;
+                    scope.drawLine(cx, cy, cx + (int)(cosf(rad) * maxR),
+                                   cy + (int)(sinf(rad) * maxR), col);
+                }
 
-            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
-            tft.setTextSize(1);
-            tft.setCursor(10, 152);
-            tft.print("Press Back / Select to exit");
+                float radNow = angleDeg * 0.0174533f;
+                scope.drawLine(cx, cy, cx + (int)(cosf(radNow) * maxR),
+                               cy + (int)(sinf(radNow) * maxR), TFT_WHITE);
+
+                if (st.motion || blipPulse > 0) {
+                    int bx = cx + 22;
+                    int by = cy - 18;
+                    int br = (blipPulse > 7) ? 6 : 4;
+                    scope.fillCircle(bx, by, br, TFT_RED);
+                    scope.drawCircle(bx, by, br + 3, TFT_ORANGE);
+                    if (blipPulse > 0) blipPulse--;
+                }
+
+                scope.pushSprite(12, 14);
+            }
         }
-        delay(20);
+
+        if (now - lastHudMs >= 250) {
+            lastHudMs = now;
+            tft.fillRect(200, 24, 118, 120, TFT_BLACK);
+            tft.setTextSize(1);
+            tft.setTextColor(sweepCol, TFT_BLACK);
+            tft.setCursor(204, 28);
+            tft.println(st.motion ? "CONTACT" : "SCANNING");
+            tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+            tft.setCursor(204, 48);
+            tft.printf("RX:%u", (unsigned)st.uartBytes);
+            tft.setCursor(204, 66);
+            tft.printf("OUT:%d", st.motion ? 1 : 0);
+            tft.setCursor(204, 132);
+            tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
+            tft.print("[ESC/SEL EXIT]");
+        }
+
+        delay(5);
     }
+
+    if (hasSprite) scope.deleteSprite();
 }
 static void bme280EnvApp() {
     tft.fillScreen(TFT_BLACK);
