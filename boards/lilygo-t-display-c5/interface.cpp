@@ -630,9 +630,7 @@ void printMuxBootStatus() {
 }
 
 void powerOff() {
-    latchBacklightOffForDeepSleep("powerOff");
-    delay(20);
-    esp_deep_sleep_start();
+    tdisplayC5EnterDeepSleep("powerOff");
 }
 
 void checkReboot() {
