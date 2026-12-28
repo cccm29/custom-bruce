@@ -510,26 +510,23 @@ void _setBrightness(uint8_t brightval) {
 ** BTN_B (28) -> Next (click) / Sel (double click or hold)
 ** BTN_A (0)  -> Prev (click) / Esc (double click or hold)
 **********************************************************************/
-static void latchBacklightOffForDeepSleep(const char *tag) {
-    _setBrightness(0);
+static void tdisplayC5SetBacklight(bool on) {
 #if defined(TFT_BL)
     pinMode(TFT_BL, OUTPUT);
-    digitalWrite(TFT_BL, LOW);
-#if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
-    esp_err_t rtc_err = rtc_gpio_hold_en((gpio_num_t)TFT_BL);
-    Serial.printf("[PWR] %s rtc_gpio_hold_en=%d (%s)\n", tag, (int)rtc_err, esp_err_to_name(rtc_err));
+    digitalWrite(TFT_BL, on ? HIGH : LOW);
 #endif
-    esp_err_t gpio_err = gpio_hold_en((gpio_num_t)TFT_BL);
-    Serial.printf("[PWR] %s gpio_hold_en=%d (%s)\n", tag, (int)gpio_err, esp_err_to_name(gpio_err));
-#endif
-esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+}
+
+static void tdisplayC5EnterDeepSleep(const char *reason) {
+    tdisplayC5SetBacklight(false);
+    Serial.printf("[PWR] %s -> deep sleep (BL forced LOW)\n", reason);
     Serial.flush();
+    delay(25);
+    esp_deep_sleep_start();
 }
 
 static void enterIo00DeepSleep() {
-    latchBacklightOffForDeepSleep("io00");
-    delay(20);
-    esp_deep_sleep_start();
+    tdisplayC5EnterDeepSleep("io00");
 }
 void InputHandler(void) {
     static unsigned long lastRetry = 0;
