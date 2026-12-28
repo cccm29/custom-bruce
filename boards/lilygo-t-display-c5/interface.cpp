@@ -414,7 +414,6 @@ void _setup_gpio() {
     rtc_gpio_hold_dis((gpio_num_t)TFT_BL);
 #endif
     gpio_hold_dis((gpio_num_t)TFT_BL);
-    gpio_deep_sleep_hold_dis();
 #endif
     bruceConfigPins.i2c_bus = {(gpio_num_t)2, (gpio_num_t)3}; // sda, scl (Grove)
     bruceConfigPins.rfTx = GPIO_NUM_NC;
@@ -523,8 +522,7 @@ static void latchBacklightOffForDeepSleep(const char *tag) {
     esp_err_t gpio_err = gpio_hold_en((gpio_num_t)TFT_BL);
     Serial.printf("[PWR] %s gpio_hold_en=%d (%s)\n", tag, (int)gpio_err, esp_err_to_name(gpio_err));
 #endif
-    esp_deep_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-    gpio_deep_sleep_hold_en();
+esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
     Serial.flush();
 }
 
