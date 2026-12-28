@@ -508,7 +508,8 @@ static void enterIo00DeepSleep() {
     pinMode(TFT_BL, OUTPUT);
     digitalWrite(TFT_BL, LOW);
 #if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
-    rtc_gpio_hold_en((gpio_num_t)TFT_BL);
+    esp_err_t bl_hold_err = rtc_gpio_hold_en((gpio_num_t)TFT_BL);
+    Serial.printf("[PWR] TFT_BL hold_en=%d (%s)\n", (int)bl_hold_err, esp_err_to_name(bl_hold_err));
 #endif
     Serial.println("[PWR] IO00 held 3s -> entering deep sleep");
     Serial.flush();
