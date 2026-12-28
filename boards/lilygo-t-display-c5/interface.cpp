@@ -408,6 +408,12 @@ void setSi5351Clk0(uint32_t freqHz, bool enable) {
 ** Function name: _setup_gpio()
 ***************************************************************************************/
 void _setup_gpio() {
+    #if defined(TFT_BL)
+#if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
+    rtc_gpio_hold_dis((gpio_num_t)TFT_BL);
+#endif
+    gpio_hold_dis((gpio_num_t)TFT_BL);
+#endif
     bruceConfigPins.i2c_bus = {(gpio_num_t)2, (gpio_num_t)3}; // sda, scl (Grove)
     bruceConfigPins.rfTx = GPIO_NUM_NC;
     bruceConfigPins.rfRx = GPIO_NUM_NC;
