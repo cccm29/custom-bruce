@@ -6,6 +6,7 @@
 #include <globals.h>
 #include <esp_sleep.h>
 #include "driver/rtc_io.h"
+#include "driver/gpio.h"
 #define BTN_A 0
 #define BTN_ACT LOW
 #define BTN_B 28
@@ -408,11 +409,12 @@ void setSi5351Clk0(uint32_t freqHz, bool enable) {
 ** Function name: _setup_gpio()
 ***************************************************************************************/
 void _setup_gpio() {
-    #if defined(TFT_BL)
+#if defined(TFT_BL)
 #if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
     rtc_gpio_hold_dis((gpio_num_t)TFT_BL);
 #endif
     gpio_hold_dis((gpio_num_t)TFT_BL);
+    gpio_deep_sleep_hold_dis();
 #endif
     bruceConfigPins.i2c_bus = {(gpio_num_t)2, (gpio_num_t)3}; // sda, scl (Grove)
     bruceConfigPins.rfTx = GPIO_NUM_NC;
@@ -509,16 +511,25 @@ void _setBrightness(uint8_t brightval) {
 ** BTN_B (28) -> Next (click) / Sel (double click or hold)
 ** BTN_A (0)  -> Prev (click) / Esc (double click or hold)
 **********************************************************************/
-static void enterIo00DeepSleep() {
+static void latchBacklightOffForDeepSleep(const char *tag) {
     _setBrightness(0);
+#if defined(TFT_BL)
     pinMode(TFT_BL, OUTPUT);
     digitalWrite(TFT_BL, LOW);
 #if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
-    esp_err_t bl_hold_err = rtc_gpio_hold_en((gpio_num_t)TFT_BL);
-    Serial.printf("[PWR] TFT_BL hold_en=%d (%s)\n", (int)bl_hold_err, esp_err_to_name(bl_hold_err));
+    esp_err_t rtc_err = rtc_gpio_hold_en((gpio_num_t)TFT_BL);
+    Serial.printf("[PWR] %s rtc_gpio_hold_en=%d (%s)\n", tag, (int)rtc_err, esp_err_to_name(rtc_err));
 #endif
-    Serial.println("[PWR] IO00 held 3s -> entering deep sleep");
+    esp_err_t gpio_err = gpio_hold_en((gpio_num_t)TFT_BL);
+    Serial.printf("[PWR] %s gpio_hold_en=%d (%s)\n", tag, (int)gpio_err, esp_err_to_name(gpio_err));
+#endif
+    esp_deep_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+    gpio_deep_sleep_hold_en();
     Serial.flush();
+}
+
+static void enterIo00DeepSleep() {
+    latchBacklightOffForDeepSleep("io00");
     delay(20);
     esp_deep_sleep_start();
 }
@@ -624,14 +635,7 @@ void printMuxBootStatus() {
 }
 
 void powerOff() {
-    _setBrightness(0);
-    pinMode(TFT_BL, OUTPUT);
-    digitalWrite(TFT_BL, LOW);
-#if defined(SOC_RTCIO_INPUT_OUTPUT_SUPPORTED) && SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
-    rtc_gpio_hold_en((gpio_num_t)TFT_BL);
-#endif
-    Serial.println("[PWR] powerOff -> entering deep sleep");
-    Serial.flush();
+    latchBacklightOffForDeepSleep("powerOff");
     delay(20);
     esp_deep_sleep_start();
 }
